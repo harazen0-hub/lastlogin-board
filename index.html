@@ -338,8 +338,8 @@ button.step{min-height:36px}
       <ol><li>最初の画面で「新しい部屋を作ってGMになる」。GM画面（アドレスの最後が #gm）が開く。</li><li>「招待リンクをコピー」で、プレイヤーにリンクを送る。</li><li>GMは同じ端末・同じブラウザで続ける。別の端末ではGMの操作ができない。</li></ol>
       <h4>進行</h4>
       <ul><li>上に並んだ段階名を押すとその段階へ飛ぶ。「前へ」「次へ」で1つずつ動く。</li><li>「開始」でタイマーが動く。時間は全員の画面で同じ。</li><li>イベントの段階でスマートウォッチが公開され、深掘りカードが解禁される。</li></ul>
-      <h4>代わりに操作する</h4>
-      <ul><li>GM画面でキャラを選ぶと、そのキャラとして調査・公開・受け渡し・投票ができる。全員の手札が見える。</li><li>「文面をコピー」でカードの文を本人にDMできる。</li><li>座り間違えた人がいたら、そのキャラを選んで「○○の席を空ける」。</li></ul>
+      <h4>手札を見る</h4>
+      <ul><li>GM画面でキャラを選ぶと、そのキャラの手札が見える。GMは真相を知っているので、代わりに調査・公開・投票はできない。</li><li>座り間違えた人がいたら、そのキャラを選んで「○○の席を空ける」。</li></ul>
       <h4>画面共有</h4>
       <ul><li>招待リンクを自分でも別のタブで開くと「配信用の画面」になる。GMの操作も手札も映らないので、こちらを共有する。</li></ul>
       <h4>やり直し</h4>
@@ -409,7 +409,7 @@ const C=[
  {id:'v2',r:'living',no:'リビング2',n:'浴室の脱衣所',t:'クロウの服。給湯器の表示では、お湯が使われたのは23:46〜23:57。'},
  {id:'t1',img:'img/ash.jpg',r:'terrace',no:'テラス1',n:'灰皿',t:'吸い殻が3本。うち2本はガンテツの銘柄で、まだ新しい。残る1本は雨に湿って古く、BBQのときのものらしい。ここからは2階の書斎の窓が見上げられる。'}];
 const PH=[{n:'導入',m:20},{n:'自己紹介',m:15},{n:'第1調査',m:30,inv:3},{n:'第1議論',m:35},{n:'イベント',m:10},{n:'第2調査',m:20,inv:2},{n:'第2議論',m:30},{n:'投票',m:5},{n:'エンディング',m:15}];
-const VERSION='2026-11-28e';
+const VERSION='2026-11-28g';
 const DEEP_FROM=4,VOTE=7,LKEY='lastlogin-board-v2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -476,7 +476,7 @@ function replay(){
     if(m.type==='reveal'&&!g.pub.includes(c.id)){g.pub.push(c.id);g.log.push([m.at,p.n+'が「'+c.n+'」を公開',m._id])}
     if(m.type==='give'&&pOf(m.to)){g.hold[c.id]=m.to;g.log.push([m.at,p.n+'が'+c.no+'を'+pOf(m.to).n+'に渡した',m._id])}
   }
-  for(const m of ms)if(m.type==='vote'&&pOf(m.p)&&pOf(m.target))g.votes[m.p]=m.target;
+  for(const m of ms)if(m.type==='vote'&&pOf(m.p)&&pOf(m.target)&&(!g.seat[m.p]||g.seat[m.p]===m.uid))g.votes[m.p]=m.target;
   g.last=ms.filter(m=>m.type!=='seat'&&m.type!=='vote').pop();
   g.log.reverse();
   return g;
@@ -491,6 +491,7 @@ const actor=()=>gmView?pick:(cast()?null:mySeat());
 const invLeft=pid=>{const ph=PH[ST.phase];if(!ph.inv)return 0;return ph.inv-(((G.used[pid]||{})[ST.phase])||0)};
 
 function draw(rid){
+  if(gmView){toast('GMは調査しない。プレイヤーが自分の画面で調べる');return}
   const ph=PH[ST.phase],a=actor(),room=R.find(r=>r.id===rid);
   if(cast()){toast('配信用の画面では操作できない。GM画面で操作して');return}
   if(!canWrite){toast('観戦中は操作できない');return}
@@ -518,7 +519,7 @@ function renderHead(){
 }
 function renderMap(){
   const ph=PH[ST.phase],a=actor(),p=a&&pOf(a);
-  $('mapHint').textContent=!ph.inv?'今は「'+ph.n+'」。調査は第1調査と第2調査のときだけ。':p?(p.n+'の調査：あと'+invLeft(a)+'回。部屋を押すとカードを1枚引く。'):'席を選ぶと調査できる。';
+  $('mapHint').textContent=gmView?'調査はプレイヤーがそれぞれの画面でする。GMは残りの枚数を見守るだけ。':!ph.inv?'今は「'+ph.n+'」。調査は第1調査と第2調査のときだけ。':p?(p.n+'の調査：あと'+invLeft(a)+'回。部屋を押すとカードを1枚引く。'):'席を選ぶと調査できる。';
   const tile=r=>{
     const d=G.deck(r.id,ST.phase),own=P.find(x=>x.room===r.id);
     const pips=d.n.map(()=>'<i class="pip"></i>').join('')+d.d.map(()=>'<i class="pip '+(ST.phase>=DEEP_FROM?'deep':'lock')+'"></i>').join('');
@@ -531,7 +532,7 @@ function renderMap(){
 }
 function renderParty(){
   const ph=PH[ST.phase],mine=mySeat();
-  $('partyHint').textContent=cast()?'配信用の画面。キャラの操作はGM画面でする。':gmView?'操作するキャラを選ぶ。来られない人の代わりに動かせる。':!canWrite?'このボードは見るだけになっている。':mine?'席を移りたいときはGMに頼んで。':'自分が演じるキャラを押して席に座る。';
+  $('partyHint').textContent=cast()?'配信用の画面。キャラの操作はGM画面でする。':gmView?'キャラを選ぶと、そのキャラの手札が見える。GMは見るだけで、代わりには動かせない。':!canWrite?'このボードは見るだけになっている。':mine?'席を移りたいときはGMに頼んで。':'自分が演じるキャラを押して席に座る。';
   $('party').innerHTML=P.map(p=>{
     const held=C.filter(c=>G.hold[c.id]===p.id).length,left=invLeft(p.id),pct=ph.inv?left/ph.inv*100:0;
     const taken=G.seat[p.id],sel=gmView?pick===p.id:mine===p.id;
@@ -553,9 +554,9 @@ function renderHand(){
   $('hand').innerHTML=free+cards.map(c=>{
     const pub=G.pub.includes(c.id);
     return '<div class="card '+(G.isDeep(c)?'deep':'')+'" style="--c:'+p.c+'">'+
-      '<div class="t">'+esc(c.n)+'<span>'+esc(c.no)+(pub?' ・ 公開済み':' ・ あなただけが見ている')+'</span></div>'+(c.img?'<img src="'+c.img+'" alt="'+esc(c.n)+'" loading="lazy">':'')+'<p>'+esc(c.t)+'</p>'+
-      '<div class="acts">'+(pub?'':'<button data-rev="'+c.id+'">全員に公開</button>')+
-      P.filter(x=>x.id!==a).map(o=>'<button data-give="'+c.id+'" data-to="'+o.id+'">'+esc(o.n)+'に渡す</button>').join('')+'</div></div>';
+      '<div class="t">'+esc(c.n)+'<span>'+esc(c.no)+(pub?' ・ 公開済み':gmView?' ・ 非公開':' ・ あなただけが見ている')+'</span></div>'+(c.img?'<img src="'+c.img+'" alt="'+esc(c.n)+'" loading="lazy">':'')+'<p>'+esc(c.t)+'</p>'+
+      (gmView?'':'<div class="acts">'+(pub?'':'<button data-rev="'+c.id+'">全員に公開</button>')+
+      P.filter(x=>x.id!==a).map(o=>'<button data-give="'+c.id+'" data-to="'+o.id+'">'+esc(o.n)+'に渡す</button>').join('')+'</div>')+'</div>';
   }).join('');
 }
 function renderBoard(){
@@ -569,8 +570,8 @@ function renderBoard(){
 function renderVotes(){
   const a=actor(),voting=ST.phase===VOTE;
   const n=Object.keys(G.votes).length;
-  $('voteHint').textContent=voting?(a?'犯人だと思う人を1人選ぶ。締め切りまで変えられる。':'席に座ると投票できる。')+'（投票済み '+n+'/4）':'投票は「投票」の段階で開く。（投票済み '+n+'/4）';
-  $('vbtn').innerHTML=voting&&a?P.map(p=>'<button data-vote="'+p.id+'" class="'+(G.votes[a]===p.id?'on':'')+'">'+esc(p.n)+'</button>').join(''):'';
+  $('voteHint').textContent=voting?(gmView?'GMは投票しない。プレイヤーがそれぞれの画面で投票する。':a?'犯人だと思う人を1人選ぶ。締め切りまで変えられる。':(cast()?'':'席に座ると投票できる。'))+'（投票済み '+n+'/4）':'投票は「投票」の段階で開く。（投票済み '+n+'/4）';
+  $('vbtn').innerHTML=voting&&a&&!gmView?P.map(p=>'<button data-vote="'+p.id+'" class="'+(G.votes[a]===p.id?'on':'')+'">'+esc(p.n)+'</button>').join(''):'';
   if(ST.showVotes){
     const cnt={};P.forEach(p=>cnt[p.id]=0);Object.values(G.votes).forEach(t=>cnt[t]++);
     const mx=Math.max(1,...Object.values(cnt));
@@ -614,9 +615,9 @@ document.addEventListener('click',e=>{
     askSeat(id);return}
   if(b.dataset.unseat&&gmView){send({type:'unseat',p:b.dataset.unseat});toast(pOf(b.dataset.unseat).n+'の席を空けた');return}
   const a=actor();
-  if(b.dataset.rev&&a){send({type:'reveal',p:a,card:b.dataset.rev});return}
-  if(b.dataset.give&&a){send({type:'give',p:a,card:b.dataset.give,to:b.dataset.to});toast(pOf(b.dataset.to).n+'に渡した');return}
-  if(b.dataset.vote&&a){send({type:'vote',p:a,target:b.dataset.vote});toast(pOf(b.dataset.vote).n+'に投票した');return}
+  if(b.dataset.rev&&a&&!gmView){send({type:'reveal',p:a,card:b.dataset.rev});return}
+  if(b.dataset.give&&a&&!gmView){send({type:'give',p:a,card:b.dataset.give,to:b.dataset.to});toast(pOf(b.dataset.to).n+'に渡した');return}
+  if(b.dataset.vote&&a&&!gmView){send({type:'vote',p:a,target:b.dataset.vote});toast(pOf(b.dataset.vote).n+'に投票した');return}
 });
 let onYes=null;
 function ask(title,text,img,color,yes){$('seatQ').textContent=title;$('seatT').textContent=text;
