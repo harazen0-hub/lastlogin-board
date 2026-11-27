@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ラストログイン ゲームボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: an evening game in an old mountain lodge, hushed and warm
+   IDEA the lodge's own things: an estate floor plan on ivory paper, a walnut-panelled table, brass labels, index cards
+   PICTURE the two-floor plan drawn like an architect's sheet, each room a stack of evidence cards; the study in oxblood
+   COLOUR walnut ground, ivory paper, ink brown, oxblood for the crime, brass for rare cards; muted party colours
+   TYPE Shippori Mincho for titles and labels + Zen Kaku Gothic New for reading
+   LAYOUT quest bar; plan left, party + hand right; evidence board, vote and log below; phone stacks */
+:root{color-scheme:light;--wood:#2a1c13;--wood2:#3a281b;--paper:#f1e9d6;--paper2:#e7dcc3;--ink:#2b2018;--dim:#6e5d4b;--line:#b9a684;--acc:#7a1f24;--rare:#a9822f;--on:#f6efe0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--wood);background-image:repeating-linear-gradient(92deg,#ffffff05 0 2px,transparent 2px 9px),repeating-linear-gradient(88deg,#0000001a 0 1px,transparent 1px 23px),linear-gradient(180deg,var(--wood2),var(--wood));color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.px,h1,.panel h2,.room .nm,.step,.time,.truth h3,.av{font-family:"Shippori Mincho","Yu Mincho",serif}
+button{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:3px;min-height:44px;padding:6px 14px;cursor:pointer;box-shadow:0 1px 0 #fff8 inset,0 1px 2px #0002}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--rare);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(16px,3vw,env(safe-area-inset-right,0px)) 48px max(16px,3vw,env(safe-area-inset-left,0px))}
+header.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 20px;align-items:end;min-height:clamp(200px,26vw,300px);padding:24px;border:1px solid #000;border-bottom:3px double var(--rare);color:var(--on);background:linear-gradient(90deg,#120c08f2 0%,#120c08b0 45%,#120c0830 100%),url(img/lodge.jpg) center 40%/cover;box-shadow:0 10px 26px #0007}
+h1{text-shadow:0 2px 10px #000;font-weight:800;font-size:clamp(32px,4.6vw,48px);line-height:1.05;margin:0;letter-spacing:.04em}
+h1 small{display:block;font-size:15px;color:#d8c8a8;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:400;letter-spacing:0;margin-top:8px}
+.who{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.me{padding:6px 14px;border-radius:3px;background:var(--paper);color:var(--ink);border:2px solid var(--c,var(--line));font-weight:700;white-space:nowrap}
+.conn{font-size:13px;color:#d8c8a8;white-space:nowrap}
+.conn.bad{color:#ffb4a8}
+.vlink{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink);text-decoration:none;font-weight:700}
+.vlink[hidden]{display:none}
+.vlink:hover{border-color:var(--ink)}
+.mode.on{border-color:var(--rare);background:#f3e2b5}
+.quest{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin:16px 0;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 18px #0005}
+.steps{display:flex;gap:2px;overflow-x:auto;padding-bottom:4px}
+.step{flex:none;padding:6px 10px;color:var(--dim);font-size:15px;white-space:nowrap;border-bottom:2px solid transparent}
+button.step{min-height:40px;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;cursor:pointer;font-family:"Shippori Mincho",serif}
+button.step:hover:not(:disabled){border-color:transparent;border-bottom-color:var(--rare);color:var(--ink)}
+.step.done{color:#a8987f;text-decoration:line-through;text-decoration-color:#a8987f80}
+.step.now{color:var(--acc);font-weight:700;border-bottom-color:var(--acc)}
+.clock{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.time{font-weight:700;font-size:clamp(36px,5vw,50px);line-height:1;min-width:4.2ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.time.over{color:var(--acc)}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:18px;box-shadow:0 8px 22px #0006;outline:1px solid #fff6;outline-offset:-5px}
+.panel h2{font-weight:700;font-size:22px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.hint{color:var(--dim);font-size:14px;margin:0 0 12px}
+.map{display:grid;gap:14px}
+.floor{position:relative;border:3px double var(--ink);padding:32px 12px 12px;background:repeating-linear-gradient(0deg,transparent 0 19px,#2b201810 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,#2b201810 19px 20px),var(--paper2)}
+.floor>b{position:absolute;top:6px;left:12px;font-family:"Shippori Mincho",serif;font-weight:700;color:var(--ink);letter-spacing:.1em}
+.rooms{display:grid;gap:0}
+.f2{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
+.f1{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr)}
+.room{position:relative;text-align:left;min-height:122px;padding:10px;border:3px solid var(--ink);margin:-1.5px;border-radius:0;background:var(--paper);display:flex;flex-direction:column;justify-content:space-between;gap:6px;box-shadow:none}
+.room:hover:not(:disabled){background:#fbf5e6;z-index:1;outline:2px solid var(--rare)}
+.room.scene{background:repeating-linear-gradient(135deg,#7a1f2414 0 6px,transparent 6px 12px),#f4e3dc;color:var(--acc)}
+.room.scene .nm::after{content:" ✕";font-weight:400}
+.room.out{border-style:dashed;background:#e9e4d2}
+.room .nm{font-weight:700;font-size:17px;line-height:1.3}
+.room .own{font-size:13px;color:var(--dim)}
+.pips{display:flex;flex-wrap:wrap;gap:3px}
+.pip{width:11px;height:15px;border-radius:1px;background:var(--paper);border:1px solid var(--ink);box-shadow:1px 1px 0 var(--ink)}
+.pip.deep{background:var(--rare);border-color:#6d531c}
+.pip.lock{background:transparent;border:1px dashed var(--rare);box-shadow:none}
+.room .cnt{font-size:13px;color:var(--dim)}
+.stairs{font-size:13px;color:var(--dim);margin:0}
+.side{display:grid;gap:20px}
+.party{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pc{text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;padding:10px;border-width:1px}
+.pc.sel{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 12%,var(--paper))}
+.av{grid-row:span 2;width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:center top;background:#fff;box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--c)}
+.victim{display:flex;gap:12px;align-items:center;padding:8px 10px;margin-bottom:10px;border:1px dashed var(--acc);background:#f4e3dc}
+.victim img{width:52px;height:52px;border-radius:50%;object-fit:cover;filter:grayscale(1);box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--ink)}
+.victim span{font-size:14px;color:var(--dim)}
+.victim b{display:block;color:var(--acc);font-family:"Shippori Mincho",serif;font-size:17px}
+.card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin:8px 0 4px;border:1px solid var(--line)}
+.event{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:14px;align-items:center}
+.event img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--acc)}
+.refs{margin:0}
+.refs summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:700}
+.refs .rg{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}
+.refs figure{margin:0}
+.refs img{width:100%;display:block;border:1px solid var(--line)}
+.refs figcaption{font-size:13px;color:var(--dim)}
+.pc .n{font-weight:700;line-height:1.2}
+.pc .s{font-size:13px;color:var(--dim);line-height:1.3}
+.bar2{grid-column:1/-1;height:5px;background:#2b201814;overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--c)}
+.hand{display:grid;gap:10px}
+.card{border:1px solid var(--line);border-top:5px solid var(--c,var(--dim));border-radius:2px;padding:10px 14px;background:#fffdf6;background-image:repeating-linear-gradient(180deg,transparent 0 27px,#7aa0c033 27px 28px);background-position:0 34px;box-shadow:2px 3px 0 #2b20181f}
+.card .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700;font-family:"Shippori Mincho",serif;font-size:17px}
+.card .t span{font-weight:400;font-size:13px;color:var(--dim);font-family:"Zen Kaku Gothic New",sans-serif}
+.card p{margin:6px 0 8px;font-size:15px;line-height:28px}
+.card .acts{display:flex;gap:6px;flex-wrap:wrap}
+.card .acts button{min-height:36px;padding:4px 10px;font-size:14px}
+.card.deep{border-top-color:var(--rare);outline:1px solid var(--rare);outline-offset:-4px}
+.face{color:var(--dim);font-size:14px;margin:6px 0 0}
+.empty{color:var(--dim);font-size:15px;margin:0}
+.board{margin-top:20px}
+.evi{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.evi .card p{font-size:16px}
+.event{border:3px double var(--acc);padding:12px 16px;margin-bottom:14px;background:#f4e3dc}
+.event b{color:var(--acc);font-size:18px}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.log{list-style:none;margin:0;padding:0;max-height:260px;overflow-y:auto;font-size:14px}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:5px 0;border-bottom:1px dotted var(--line)}
+.log time{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vgrid button.on{border:2px solid var(--acc);background:#f4e3dc;color:var(--acc);font-weight:700}
+.vrow{display:grid;grid-template-columns:6em minmax(0,1fr) 2.5em;gap:8px;align-items:center;margin-top:6px}
+.vrow .vb{height:20px;background:#2b201814;overflow:hidden}
+.vrow .vb i{display:block;height:100%;background:var(--c)}
+.vrow b{text-align:right;font-variant-numeric:tabular-nums}
+.truth{border:3px double var(--rare);padding:14px 16px;margin-top:12px;background:#f6ecd0}
+.truth .tp{float:right;width:min(38%,180px);margin:0 0 8px 12px;border:1px solid var(--line)}
+.truth h3{margin:0 0 6px;font-weight:800;color:var(--acc);font-size:24px}
+.truth ol{margin:6px 0 0;padding-left:1.3em}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim);min-height:44px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.lobby{margin:16px 0}
+.lobby[hidden]{display:none}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:3px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;box-shadow:0 6px 16px #0006}
+.toast.on{opacity:1}
+.gmonly{display:none}
+body.isgm .gmonly{display:revert}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.low{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.clock{flex-wrap:nowrap;gap:6px}.clock .time{font-size:32px;min-width:0}.clock button{padding:6px 10px}.event{grid-template-columns:minmax(0,1fr)}.refs .rg{grid-template-columns:minmax(0,1fr)}header.bar{grid-template-columns:minmax(0,1fr)}.who{justify-content:flex-start}.quest{grid-template-columns:minmax(0,1fr)}.f2,.f1{grid-template-columns:repeat(2,minmax(0,1fr))}.room{min-height:104px}}
+
+/* landscape phones: short and wide */
+@media (orientation:landscape) and (max-height:540px){
+.wrap{padding-top:8px}
+header.bar{min-height:0;padding:10px 14px;grid-template-columns:minmax(0,1fr) auto;background-position:center 45%}
+h1{font-size:24px}
+h1 small{display:none}
+.me{padding:4px 10px;font-size:14px}
+.conn{display:none}
+.quest{position:sticky;top:0;z-index:5;grid-template-columns:minmax(0,1fr) auto;margin:8px 0;padding:4px 10px;gap:8px}
+.step{font-size:14px;padding:4px 8px}
+button.step{min-height:36px}
+.time{font-size:30px}
+.clock button{min-height:40px;padding:4px 10px}
+.main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+.panel{padding:12px}
+.panel h2{font-size:18px;margin-bottom:6px}
+.hint{font-size:13px;margin-bottom:8px}
+.map{gap:8px}
+.floor{padding:24px 6px 6px}
+.f2{grid-template-columns:repeat(3,minmax(0,1fr))}
+.f1{grid-template-columns:repeat(4,minmax(0,1fr))}
+.room{min-height:78px;padding:6px 8px}
+.room .nm{font-size:14px}
+.room .own{display:none}
+.stairs{display:none}
+.side{gap:12px}
+.party{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pc{padding:6px}
+.av{width:40px;height:40px}
+.victim{padding:6px 8px;margin-bottom:8px}
+.victim img{width:40px;height:40px}
+.victim span{display:none}
+.hand{max-height:60vh;overflow-y:auto}
+.low{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.board{margin-top:12px}
+.event{grid-template-columns:minmax(0,120px) minmax(0,1fr)}
+.evi{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <h1>ラストログイン<small>ギルド〈ノクターン〉最後のオフ会 ・ ゲームボード</small></h1>
+    <div class="who">
+      <span class="conn" id="conn">接続中…</span>
+      <span class="me" id="me">観戦中</span>
+      <button id="invite" class="gmonly">招待リンクをコピー</button>
+      <a id="toGm" class="vlink" href="#gm" hidden>GM画面へ</a>
+      <a id="toPl" class="vlink" href="#" hidden>プレイヤー画面へ</a>
+    </div>
+  </header>
+
+  <section class="panel lobby" id="lobby" hidden>
+    <h2>部屋を作る</h2>
+    <p class="hint">GMはここで部屋を作る。作るとGM画面が開くので、「招待リンクをコピー」でプレイヤーにリンクを送る。プレイヤーはアカウントなしで入れる。</p>
+    <button id="mkRoom" class="pri">新しい部屋を作ってGMになる</button>
+  </section>
+  <section class="quest" aria-label="進行">
+    <div class="steps" id="steps"></div>
+    <div class="clock">
+      <span class="time" id="time">20:00</span>
+      <button id="tPlay" class="pri gmonly">開始</button>
+      <button id="tReset" class="gmonly" title="この段階の時間に戻す" aria-label="タイマーを戻す">↺</button>
+      <button id="prev" class="gmonly" aria-label="前の段階に戻る">前へ</button>
+      <button id="next" class="gmonly">次へ</button>
+    </div>
+  </section>
+
+  <div class="main">
+    <section class="panel" aria-label="ロッジの見取り図">
+      <h2>ロッジの見取り図</h2>
+      <p class="hint" id="mapHint"></p>
+      <div class="map">
+        <div class="floor"><b>2F</b><div class="rooms f2" id="f2"></div></div>
+        <div class="floor"><b>1F</b><div class="rooms f1" id="f1"></div></div>
+        <details class="refs"><summary>図面と書斎の様子を見る</summary><div class="rg"><figure><img src="img/plan.jpg" alt="ロッジの見取り図" loading="lazy"><figcaption>ロッジ・セーブポイント 見取り図</figcaption></figure><figure><img src="img/study.jpg" alt="書斎" loading="lazy"><figcaption>事件前の書斎</figcaption></figure></div></details>
+        <p class="stairs">階段は1つ、リビングの横。白い札は通常カード、金の札は深掘りカード（第2調査から）。</p>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="panel" aria-label="席">
+        <h2>パーティ</h2>
+        <p class="hint" id="partyHint"></p>
+        <div class="victim"><img src="img/p_rain.jpg" alt="レイン"><div><b>被害者：レイン（鷹宮 蓮・34）</b><span>ギルマス。23:55、書斎で遺体となって見つかる。</span></div></div>
+        <div class="party" id="party"></div>
+      </section>
+      <section class="panel" aria-label="手札">
+        <h2 id="handTitle">手札</h2>
+        <div class="hand" id="hand"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel board" aria-label="公開された証拠">
+    <h2>公開された証拠</h2>
+    <div id="eventBox"></div>
+    <div class="evi" id="evi"></div>
+  </section>
+
+  <div class="low">
+    <section class="panel" aria-label="投票と真相">
+      <h2>投票</h2>
+      <p class="hint" id="voteHint"></p>
+      <div class="vgrid" id="vbtn"></div>
+      <div id="vres"></div>
+      <div class="tools gmonly">
+        <button id="showVotes">投票結果を出す</button>
+        <button id="truthBtn">真相を公開</button>
+      </div>
+      <div id="truth"></div>
+    </section>
+    <section class="panel" aria-label="ログ">
+      <h2>ログ</h2>
+      <ul class="log" id="log"></ul>
+      <div class="tools gmonly">
+        <button id="undo">最後の操作を取り消す</button>
+        <button id="reset">最初から</button>
+      </div>
+      <div class="gmonly">
+        <label class="chk"><input type="checkbox" id="lunaDeep">ルナの部屋1（autoplay_v3.ini）を深掘り扱いにする</label>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+{
+const P=[
+ {id:'mint',img:'img/p_mint.jpg',q:'img/q_mint.jpg',n:'ミント',r:'ヒーラー',c:'#5f8a72',room:'mint'},
+ {id:'gan',img:'img/p_gan.jpg',q:'img/q_gan.jpg',n:'ガンテツ',r:'タンク',c:'#9a6b2c',room:'gan'},
+ {id:'luna',img:'img/p_luna.jpg',q:'img/q_luna.jpg',n:'ルナ',r:'アタッカー',c:'#a5466e',room:'luna'},
+ {id:'crow',img:'img/p_crow.jpg',q:'img/q_crow.jpg',n:'クロウ',r:'サブマス',c:'#44568a',room:'crow'}];
+const R=[
+ {id:'study',n:'書斎',f:2,scene:1,own:'現場'},
+ {id:'luna',n:'ルナの部屋',f:2,own:'書斎の隣'},
+ {id:'mint',n:'ミントの部屋',f:2,own:'廊下の端'},
+ {id:'living',n:'リビング・キッチン',f:1,own:'浴室あり'},
+ {id:'gan',n:'ガンテツの部屋',f:1,own:''},
+ {id:'crow',n:'クロウの部屋',f:1,own:''},
+ {id:'terrace',n:'テラス',f:1,out:1,own:'屋外'}];
+const C=[
+ {id:'s1',r:'study',no:'書斎1',n:'遺体',t:'レインはデスクに突っ伏している。後頭部に強い打撲痕。ノイズキャンセリングのヘッドホンをつけたままで、抗った跡はない。背後から不意を突かれたらしい。'},
+ {id:'s2',img:'img/trophy.jpg',r:'study',no:'書斎2',n:'10周年記念トロフィー',t:'盾形で約2kg。棚に戻されているが、ネームプレートが壁側を向いている。台座の角に拭き取り損ねた血が少し。表面は不自然なほどきれいで、指紋もついていないようだ。'},
+ {id:'s3',r:'study',no:'書斎3',n:'レインのPC',t:'ゲームはギルドホールで放置中。キャラ情報に「最終操作 23:19」。メモ帳に「0時発表：①サ終後は新作にギルドごと移る ②ギルド内の不正について（本人から言わせる）」。'},
+ {id:'s4',img:'img/nail.jpg',r:'study',no:'書斎4',n:'ネイルチップ',t:'デスクの下、椅子のすぐ後ろにラメ入りのピンクのネイルチップが1枚落ちている。'},
+ {id:'s5',img:'img/iou.jpg',r:'study',no:'書斎5',n:'借用書',t:'引き出しの中に借用書。「水野美咲様より金800,000円を借り受けました。鷹宮蓮」。紙は黄ばんでいて、かなり前に書かれたものらしい。'},
+ {id:'sd1',r:'study',no:'書斎・深掘り1',n:'引き出しの奥',deep:1,t:'RMTの取引画面を印刷した紙。出品者名は「GANTETSU_41」。付箋にレインの字で「通報の前にもう一度話す」。'},
+ {id:'sd2',r:'study',no:'書斎・深掘り2',n:'PCのDM',deep:1,t:'最小化されたチャットアプリ。ルナとのDM。17:32 レイン「今夜0時までに自分で言え。言わないなら俺が言う」17:35 ルナ「お願い、それだけは」。'},
+ {id:'l1',r:'luna',no:'ルナ1',n:'ノートPC',t:'ゲームのフォルダに「autoplay_v3.ini」。中身は「interval=2.5 / dodge=off / autochat=ok / chat_interval=420」。'},
+ {id:'l2',r:'luna',no:'ルナ2',n:'化粧ポーチ',t:'ラメ入りピンクのネイルチップの予備セットと接着剤。書斎で見つかったものと同じ柄。'},
+ {id:'l3',img:'img/trash.jpg',r:'luna',no:'ルナ3',n:'ゴミ箱',t:'アルコール入りウェットティッシュが大量。1枚にうっすら赤茶色のしみ。口紅を拭いたようにも見える。'},
+ {id:'m1',r:'mint',no:'ミント1',n:'スマホの履歴',t:'2か月前、レイン宛て「お金のこと、そろそろ返してほしい」。既読のまま返信はない。'},
+ {id:'m2',img:'img/letter.jpg',r:'mint',no:'ミント2',n:'便箋',t:'便箋が1枚使われている。下の紙に筆圧が残り、「もう一度やり直したい」と読める。その手紙は部屋のどこにもない。'},
+ {id:'g1',img:'img/group.jpg',r:'gan',no:'ガンテツ1',n:'デジタルカメラ',t:'21:00の集合写真。ルナは両手でピースをしていて、拡大するとネイルは10本ともそろっている。'},
+ {id:'g2',r:'gan',no:'ガンテツ2',n:'スマホの通知',t:'ゲームアイテム売買サイトから「取引代金 35,000円をお振り込みしました」。'},
+ {id:'k1',r:'crow',no:'クロウ1',n:'戦闘ログ',t:'レイド中の全員のスキル使用記録。ルナだけ、23:13〜23:32の間、スキルの間隔がすべて2.50秒ちょうど。他の3人はばらつきがある。ルナは23:22と23:29の全体攻撃を一度も避けていない。'},
+ {id:'k2',r:'crow',no:'クロウ2',n:'ノートPC',t:'フォルダ「AutoPlay_dev」と売上表。購入者リストに「hikari_tsuki」の名前がある。'},
+ {id:'v1',r:'living',no:'リビング1',n:'録音ボットのログ',t:'23:14 ルナ（声）「マイク調子悪いからチャットにするね」、23:20 ルナ（文字）「ok」、23:22 ミント（声）「ルナ避けて！」、23:27 ルナ（文字）「ok」、23:33 ルナ（声）「ごめん、直った！」。23:14〜23:33、ルナの発言はこの2つだけ。'},
+ {id:'v2',r:'living',no:'リビング2',n:'浴室の脱衣所',t:'クロウの服。給湯器の表示では、お湯が使われたのは23:46〜23:57。'},
+ {id:'t1',img:'img/ash.jpg',r:'terrace',no:'テラス1',n:'灰皿',t:'吸い殻が3本。うち2本はガンテツの銘柄で、まだ新しい。残る1本は雨に湿って古く、BBQのときのものらしい。ここからは2階の書斎の窓が見上げられる。'}];
+const PH=[{n:'導入',m:20},{n:'自己紹介',m:15},{n:'第1調査',m:30,inv:3},{n:'第1議論',m:35},{n:'イベント',m:10},{n:'第2調査',m:20,inv:2},{n:'第2議論',m:30},{n:'投票',m:5},{n:'エンディング',m:15}];
+const DEEP_FROM=4,VOTE=7,LKEY='lastlogin-board-v2';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const pOf=id=>P.find(p=>p.id===id);
+const cOf=id=>C.find(c=>c.id===id);
+const hhmm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const freshState=()=>({round:'r'+Date.now().toString(36),phase:0,left:PH[0].m*60,endAt:0,run:false,lunaDeep:false,showVotes:false,truth:false});
+
+/* ---- connection: shared db when available, this browser alone otherwise ---- */
+let db=null,me='local',isGM=true,canWrite=true,mode='local';
+const ROOM=(new URLSearchParams(location.search).get('room')||'').replace(/[^a-z0-9]/gi,'').slice(0,20);
+const BASE='games/'+ROOM+'/';
+let ST=freshState(),MV=[];   // shared state doc + move list
+let gmView=false,pick='mint';
+let VIEW=location.hash==='#gm'?'gm':'player';
+const gmUI=()=>isGM&&VIEW==='gm';                 // GM screen: all controls, all hands
+const cast=()=>isGM&&mode==='db'&&VIEW!=='gm';    // owner on the player screen: a clean screen to share
+const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LKEY)||'null');if(o){ST=Object.assign(freshState(),o.st);MV=o.mv||[]}}catch(e){}};
+const lsSave=()=>{if(mode!=='local')return;try{localStorage.setItem(LKEY,JSON.stringify({st:ST,mv:MV}))}catch(e){}};
+let q=Promise.resolve();
+const queue=f=>{q=q.then(f).catch(e=>{toast(e&&e.code==='permission-denied'?'その操作はできない':'送れなかった。もう一度試して')});return q};
+function setState(patch){
+  ST=Object.assign({},ST,patch);
+  if(mode==='db'){const body=Object.assign({},ST);queue(()=>db.doc(BASE+'state/main').set(body))}
+  render();
+}
+function send(m){
+  m=Object.assign({round:ST.round,at:Date.now(),uid:me,phase:ST.phase},m);
+  if(mode==='db'){queue(()=>db.collection(BASE+'moves').add(m))}
+  else{m._id='l'+Date.now()+Math.random().toString(36).slice(2,6);MV.push(m);render()}
+}
+function dropMove(id){
+  if(mode==='db')queue(()=>db.doc(BASE+'moves/'+id).delete());
+  else{MV=MV.filter(m=>m._id!==id);render()}
+}
+
+/* ---- replay every move of this round into the game ---- */
+function replay(){
+  const g={hold:{},pub:[],used:{},seat:{},votes:{},log:[]};
+  const ms=MV.filter(m=>m.round===ST.round).sort((a,b)=>a.at-b.at||String(a._id).localeCompare(String(b._id)));
+  const isDeep=c=>c.deep||(c.id==='l1'&&ST.lunaDeep);
+  g.deck=(r,ph)=>{const all=C.filter(c=>c.r===r&&!g.hold[c.id]);const n=all.filter(c=>!isDeep(c)),d=all.filter(isDeep);return{n,d,open:n.concat(ph>=DEEP_FROM?d:[])}};
+  g.isDeep=isDeep;
+  for(const m of ms){
+    const p=pOf(m.p);if(!p)continue;
+    if(m.type==='seat'){for(const k in g.seat)if(g.seat[k]===m.uid)delete g.seat[k];if(!m.leave){g.seat[p.id]=m.uid;g.log.push([m.at,p.n+'の席に誰かが座った'])}continue}
+    if(m.type==='draw'){
+      const ph=PH[m.phase];if(!ph||!ph.inv||p.room===m.room)continue;
+      const u=(g.used[p.id]=g.used[p.id]||{});if((u[m.phase]||0)>=ph.inv)continue;
+      const c=g.deck(m.room,m.phase).open[0];if(!c)continue;
+      g.hold[c.id]=p.id;u[m.phase]=(u[m.phase]||0)+1;
+      const rm=R.find(r=>r.id===m.room);
+      g.log.push([m.at,p.n+'が'+rm.n+'を調査（'+c.no+'）',m._id]);continue}
+    const c=cOf(m.card);if(!c||g.hold[c.id]!==p.id)continue;
+    if(m.type==='reveal'&&!g.pub.includes(c.id)){g.pub.push(c.id);g.log.push([m.at,p.n+'が「'+c.n+'」を公開',m._id])}
+    if(m.type==='give'&&pOf(m.to)){g.hold[c.id]=m.to;g.log.push([m.at,p.n+'が'+c.no+'を'+pOf(m.to).n+'に渡した',m._id])}
+  }
+  for(const m of ms)if(m.type==='vote'&&pOf(m.p)&&pOf(m.target))g.votes[m.p]=m.target;
+  g.last=ms.filter(m=>m.type!=='seat'&&m.type!=='vote').pop();
+  g.log.reverse();
+  return g;
+}
+
+let tt;
+const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2400)};
+
+let G=replay();
+const mySeat=()=>Object.keys(G.seat).find(k=>G.seat[k]===me)||null;
+const actor=()=>gmView?pick:(cast()?null:mySeat());
+const invLeft=pid=>{const ph=PH[ST.phase];if(!ph.inv)return 0;return ph.inv-(((G.used[pid]||{})[ST.phase])||0)};
+
+function draw(rid){
+  const ph=PH[ST.phase],a=actor(),room=R.find(r=>r.id===rid);
+  if(cast()){toast('配信用の画面では操作できない。GM画面で操作して');return}
+  if(!canWrite){toast('観戦中は操作できない');return}
+  if(!a){toast('先にパーティから自分の席を選んで');return}
+  const p=pOf(a);
+  if(!ph.inv){toast('今は調査フェーズではない');return}
+  if(p.room===rid){toast(p.n+'は自分の部屋を調査できない');return}
+  if(invLeft(a)<=0){toast(p.n+'の調査回数はもう残っていない');return}
+  if(!G.deck(rid,ST.phase).open.length){toast(room.n+'にはこれ以上何もない');return}
+  send({type:'draw',p:a,room:rid});toast(p.n+'が'+room.n+'を調査した');
+}
+
+function renderSteps(){
+  const tag=gmUI()?'button':'span';
+  $('steps').innerHTML=PH.map((p,i)=>'<'+tag+' class="step px '+(i<ST.phase?'done':i===ST.phase?'now':'')+'"'+(gmUI()?' data-ph="'+i+'" title="「'+esc(p.n)+'」に移る"'+(i===ST.phase?' aria-current="step"':''):'')+'>'+esc(p.n)+'</'+tag+'>').join('');
+  $('prev').disabled=ST.phase<=0;
+  $('next').disabled=ST.phase>=PH.length-1;
+}
+function renderHead(){
+  document.body.classList.toggle('isgm',gmUI());
+  $('toGm').hidden=!cast();$('toPl').hidden=!gmUI();
+  const s=mySeat(),p=s&&pOf(s);
+  $('me').textContent=gmView?'GM画面':cast()?'配信用の画面':p?'あなたは'+p.n:(canWrite?'席が未選択':'観戦中');
+  $('me').style.setProperty('--c',gmView?'var(--rare)':p?p.c:'var(--line)');
+}
+function renderMap(){
+  const ph=PH[ST.phase],a=actor(),p=a&&pOf(a);
+  $('mapHint').textContent=!ph.inv?'今は「'+ph.n+'」。調査は第1調査と第2調査のときだけ。':p?(p.n+'の調査：あと'+invLeft(a)+'回。部屋を押すとカードを1枚引く。'):'席を選ぶと調査できる。';
+  const tile=r=>{
+    const d=G.deck(r.id,ST.phase),own=P.find(x=>x.room===r.id);
+    const pips=d.n.map(()=>'<i class="pip"></i>').join('')+d.d.map(()=>'<i class="pip '+(ST.phase>=DEEP_FROM?'deep':'lock')+'"></i>').join('');
+    return '<button class="room '+(r.scene?'scene ':'')+(r.out?'out':'')+'" data-room="'+r.id+'">'+
+      '<span><span class="nm">'+esc(r.n)+'</span><br><span class="own">'+esc(r.own||(own?own.n+'の部屋':''))+'</span></span>'+
+      '<span><span class="pips">'+pips+'</span><span class="cnt">'+(d.open.length?'残り'+d.open.length+'枚':(d.d.length?'深掘りは第2調査から':'もう何もない'))+'</span></span></button>';
+  };
+  $('f2').innerHTML=R.filter(r=>r.f===2).map(tile).join('');
+  $('f1').innerHTML=R.filter(r=>r.f===1).map(tile).join('');
+}
+function renderParty(){
+  const ph=PH[ST.phase],mine=mySeat();
+  $('partyHint').textContent=cast()?'配信用の画面。キャラの操作はGM画面でする。':gmView?'操作するキャラを選ぶ。来られない人の代わりに動かせる。':!canWrite?'このボードは見るだけになっている。':mine?'自分の席を押すと席を立つ。':'自分が演じるキャラを押して席に座る。';
+  $('party').innerHTML=P.map(p=>{
+    const held=C.filter(c=>G.hold[c.id]===p.id).length,left=invLeft(p.id),pct=ph.inv?left/ph.inv*100:0;
+    const taken=G.seat[p.id],sel=gmView?pick===p.id:mine===p.id;
+    const st=taken?(taken===me?'あなた':'着席済み'):'空席';
+    return '<button class="pc '+(sel?'sel':'')+'" style="--c:'+p.c+'" data-p="'+p.id+'" aria-pressed="'+sel+'">'+
+      '<img class="av" src="'+(ST.phase>=6?p.q:p.img)+'" alt="'+esc(p.n)+'"><span class="n">'+esc(p.n)+'</span>'+
+      '<span class="s">'+esc(st)+' ・ 手札'+held+'枚'+(ph.inv?' ・ 調査あと'+left:'')+'</span>'+
+      '<span class="bar2"><i style="width:'+pct+'%"></i></span></button>';
+  }).join('');
+}
+function renderHand(){
+  const a=actor();
+  if(!a){$('handTitle').textContent='手札';$('hand').innerHTML='<p class="empty">'+(cast()?'配信用の画面なので、手札は映さない。':'席を選ぶと、自分のカードがここに出る。')+'</p>';return}
+  const p=pOf(a),cards=C.filter(c=>G.hold[c.id]===a);
+  $('handTitle').textContent=p.n+'の手札';
+  if(!cards.length){$('hand').innerHTML='<p class="empty">まだカードはない。</p>';return}
+  $('hand').innerHTML=cards.map(c=>{
+    const pub=G.pub.includes(c.id);
+    return '<div class="card '+(G.isDeep(c)?'deep':'')+'" style="--c:'+p.c+'">'+
+      '<div class="t">'+esc(c.n)+'<span>'+esc(c.no)+(pub?' ・ 公開済み':' ・ あなただけが見ている')+'</span></div>'+(c.img?'<img src="'+c.img+'" alt="'+esc(c.n)+'" loading="lazy">':'')+'<p>'+esc(c.t)+'</p>'+
+      '<div class="acts">'+(pub?'':'<button data-rev="'+c.id+'">全員に公開</button>')+
+      P.filter(x=>x.id!==a).map(o=>'<button data-give="'+c.id+'" data-to="'+o.id+'">'+esc(o.n)+'に渡す</button>').join('')+'</div></div>';
+  }).join('');
+}
+function renderBoard(){
+  $('eventBox').innerHTML=ST.phase>=DEEP_FROM?'<div class="event"><img src="img/watch.jpg" alt="スマートウォッチ"><div><b class="px">イベント：スマートウォッチ</b><br>レインの手首のスマートウォッチ。心拍の記録は23:21まで平常どおり、23:22に一瞬跳ね上がり、その後途切れている。死亡時刻は23:22。レイドの最中だ。</div></div>':'';
+  const others=gmView?[]:C.filter(c=>G.hold[c.id]&&G.hold[c.id]!==mySeat()&&!G.pub.includes(c.id));
+  $('evi').innerHTML=(G.pub.length?G.pub.map(id=>{const c=cOf(id),o=pOf(G.hold[id]);
+    return '<div class="card '+(G.isDeep(c)?'deep':'')+'" style="--c:'+o.c+'"><div class="t">'+esc(c.n)+'<span>'+esc(c.no)+' ・ '+esc(o.n)+'</span></div>'+(c.img?'<img src="'+c.img+'" alt="'+esc(c.n)+'" loading="lazy">':'')+'<p>'+esc(c.t)+'</p></div>'}).join('')
+    :'<p class="empty">まだ公開された証拠はない。</p>')+
+    others.map(c=>{const o=pOf(G.hold[c.id]);return '<div class="card" style="--c:'+o.c+'"><div class="t">非公開カード<span>'+esc(c.no)+' ・ '+esc(o.n)+'が持っている</span></div><p class="face">中身は持ち主にしか見えない。</p></div>'}).join('');
+}
+function renderVotes(){
+  const a=actor(),voting=ST.phase===VOTE;
+  const n=Object.keys(G.votes).length;
+  $('voteHint').textContent=voting?(a?'犯人だと思う人を1人選ぶ。締め切りまで変えられる。':'席に座ると投票できる。')+'（投票済み '+n+'/4）':'投票は「投票」の段階で開く。（投票済み '+n+'/4）';
+  $('vbtn').innerHTML=voting&&a?P.map(p=>'<button data-vote="'+p.id+'" class="'+(G.votes[a]===p.id?'on':'')+'">'+esc(p.n)+'</button>').join(''):'';
+  if(ST.showVotes){
+    const cnt={};P.forEach(p=>cnt[p.id]=0);Object.values(G.votes).forEach(t=>cnt[t]++);
+    const mx=Math.max(1,...Object.values(cnt));
+    $('vres').innerHTML=P.map(p=>'<div class="vrow" style="--c:'+p.c+'"><span>'+esc(p.n)+'</span><span class="vb"><i style="width:'+(cnt[p.id]/mx*100)+'%"></i></span><b>'+cnt[p.id]+'</b></div>').join('');
+  }else $('vres').innerHTML='';
+  $('showVotes').disabled=ST.showVotes;$('truthBtn').disabled=ST.truth;
+  if(!ST.truth){$('truth').innerHTML='';return}
+  const cnt={};Object.values(G.votes).forEach(t=>cnt[t]=(cnt[t]||0)+1);
+  const mx=Math.max(0,...Object.values(cnt)),top=Object.keys(cnt).filter(k=>cnt[k]===mx);
+  const hit=mx>0&&top.length===1&&top[0]==='luna';
+  $('truth').innerHTML='<div class="truth"><img class="tp" src="img/luna_panic.jpg" alt="ルナ"><h3>犯人はルナ</h3><p>'+(mx===0?'投票はまだ入っていない。':hit?'投票は真犯人を指した。トゥルーエンド。':'投票は真犯人を外した。バッドエンド。')+'</p>'+
+    '<ol><li>スマートウォッチで死亡時刻は23:22、レイドの最中。</li><li>その時間に声の記録がないのはルナだけ。</li><li>2.50秒きっかりの攻撃と、7分ごとの「ok」は自動操作マクロ。</li><li>21:00の写真でネイルは10本そろっていた。チップはそのあと書斎に落ちた。</li><li>動機は0時に大会の不正を暴かれること。</li></ol><div style="clear:both"></div></div>';
+}
+function renderLog(){
+  $('log').innerHTML=G.log.length?G.log.map(l=>'<li><time>'+esc(hhmm(l[0]))+'</time><span>'+esc(l[1])+'</span></li>').join(''):'<li><time>--:--</time><span>まだ記録はない。</span></li>';
+  $('undo').disabled=!G.last;$('lunaDeep').checked=!!ST.lunaDeep;
+}
+function renderTime(){
+  let left=ST.left;if(ST.run)left=Math.round((ST.endAt-Date.now())/1000);
+  const over=left<0,a=Math.abs(left);
+  $('time').textContent=(over?'+':'')+String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0');
+  $('time').classList.toggle('over',over);$('tPlay').textContent=ST.run?'一時停止':'開始';
+}
+function render(){
+  gmView=gmUI();if(gmView&&!pick)pick='mint';
+  G=replay();lsSave();
+  renderHead();renderSteps();renderMap();renderParty();renderHand();renderBoard();renderVotes();renderLog();renderTime();
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.room){draw(b.dataset.room);return}
+  if(b.dataset.p){
+    if(gmView){pick=b.dataset.p;render();return}
+    if(cast()){toast('配信用の画面では操作できない。GM画面で操作して');return}
+    if(!canWrite){toast('観戦中は席に座れない');return}
+    const id=b.dataset.p,taken=G.seat[id];
+    if(taken===me){send({type:'seat',p:id,leave:true});toast('席を立った');return}
+    if(taken&&mode==='db'){toast(pOf(id).n+'の席にはもう誰かが座っている');return}
+    send({type:'seat',p:id});toast(pOf(id).n+'の席に座った');return}
+  const a=actor();
+  if(b.dataset.rev&&a){send({type:'reveal',p:a,card:b.dataset.rev});return}
+  if(b.dataset.give&&a){send({type:'give',p:a,card:b.dataset.give,to:b.dataset.to});toast(pOf(b.dataset.to).n+'に渡した');return}
+  if(b.dataset.vote&&a){send({type:'vote',p:a,target:b.dataset.vote});toast(pOf(b.dataset.vote).n+'に投票した');return}
+});
+window.addEventListener('hashchange',()=>{VIEW=location.hash==='#gm'?'gm':'player';render()});
+const jump=i=>{if(!gmUI()||i<0||i>=PH.length||i===ST.phase)return;setState({phase:i,left:PH[i].m*60,run:false,endAt:0});toast('「'+PH[i].n+'」に移った')};
+$('next').onclick=()=>jump(ST.phase+1);
+$('prev').onclick=()=>jump(ST.phase-1);
+$('steps').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b)jump(Number(b.dataset.ph))});
+$('tPlay').onclick=()=>{if(ST.run)setState({left:Math.round((ST.endAt-Date.now())/1000),run:false});else setState({endAt:Date.now()+ST.left*1000,run:true})};
+$('tReset').onclick=()=>setState({run:false,endAt:0,left:PH[ST.phase].m*60});
+$('undo').onclick=()=>{if(G.last){dropMove(G.last._id);toast('最後の操作を取り消した')}};
+let armed=0;
+$('reset').onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();toast('もう一度押すと最初からになる');return}
+  if(mode==='local')MV=[];setState(freshState());toast('最初からにした')};
+$('showVotes').onclick=()=>setState({showVotes:true});
+$('truthBtn').onclick=()=>setState({truth:true});
+$('lunaDeep').onchange=e=>setState({lunaDeep:e.target.checked});
+const tick=setInterval(()=>{if(ST.run)renderTime()},500);
+
+lsLoad();render();
+
+/* ---- shared board over Firebase (anonymous sign-in, one room per game) ---- */
+(async()=>{
+  const cfg=window.FIREBASE_CONFIG;
+  if(!window.firebase||!cfg||!cfg.apiKey||/ここ|YOUR/.test(cfg.apiKey)){mode='local';$('conn').textContent='この端末だけで動作中（Firebase未設定）';render();return}
+  firebase.initializeApp(cfg);
+  db=firebase.firestore();
+  $('conn').textContent='接続中…';
+  let user;
+  try{user=(await firebase.auth().signInAnonymously()).user}catch(e){$('conn').textContent='サインインできない（匿名ログインを有効にして）';$('conn').classList.add('bad');return}
+  me=user.uid;
+  $('mkRoom').onclick=async()=>{
+    const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+    $('mkRoom').disabled=true;
+    try{await db.doc('games/'+id+'/state/main').set(Object.assign(freshState(),{round:'r0',gmUid:me}));location.href=location.pathname+'?room='+id+'#gm'}
+    catch(e){$('mkRoom').disabled=false;toast('部屋を作れなかった。ルールの設定を確かめて')}
+  };
+  if(!ROOM){mode='local';isGM=false;canWrite=false;$('lobby').hidden=false;$('conn').textContent='部屋に入っていない';render();return}
+  mode='db';MV=[];ST=Object.assign(freshState(),{round:'r0'});isGM=false;canWrite=true;render();
+  let gotState=false,gotMoves=false;
+  const slow=setTimeout(()=>{$('conn').textContent='共有データにまだつながらない';$('conn').classList.add('bad')},10000);
+  const ok=()=>{if(gotState&&gotMoves){clearTimeout(slow);$('conn').classList.remove('bad');$('conn').textContent=isGM?'共有中・あなたはGM':'共有中'}};
+  const lost=()=>{clearTimeout(slow);$('conn').textContent='共有データが切れた';$('conn').classList.add('bad')};
+  const unS=db.doc(BASE+'state/main').onSnapshot(s=>{
+    if(!s.exists){if(!s.metadata.fromCache){clearTimeout(slow);$('conn').textContent='この部屋は見つからない';$('conn').classList.add('bad')}return}
+    ST=Object.assign(freshState(),s.data());isGM=ST.gmUid===me;
+    if(!s.metadata.fromCache){gotState=true;ok()}render()},lost);
+  const unM=db.collection(BASE+'moves').onSnapshot(s=>{MV=s.docs.map(x=>Object.assign({_id:x.id},x.data()));if(!s.metadata.fromCache){gotMoves=true;ok()}render()},lost);
+})();
+$('invite').onclick=()=>{const url=location.origin+location.pathname+'?room='+ROOM;navigator.clipboard.writeText(url).then(()=>toast('招待リンクをコピーした')).catch(()=>toast('コピーできなかった。アドレス欄のURLから #gm を消して送って'))};
+}
+</script>
+</body>
+</html>
