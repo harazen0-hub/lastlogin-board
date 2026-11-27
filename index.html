@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ラストログイン ゲームボード</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2a1c13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ラストログイン">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +96,11 @@ button.step:hover:not(:disabled){border-color:transparent;border-bottom-color:va
 .refs figcaption{font-size:13px;color:var(--dim)}
 .pc .n{font-weight:700;line-height:1.2}
 .pc .s{font-size:13px;color:var(--dim);line-height:1.3}
+.chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;min-height:0}
+.chips:empty{display:none}
+.chip{font-style:normal;font-size:12px;line-height:1.5;padding:0 6px;border:1px solid var(--line);border-radius:3px;background:#fffdf6;color:var(--ink);white-space:nowrap}
+.chip.deep{border-color:var(--rare);background:#f6ecd0}
+.chip.pub{border-color:var(--acc);color:var(--acc);font-weight:700}
 .bar2{grid-column:1/-1;height:5px;background:#2b201814;overflow:hidden}
 .bar2 i{display:block;height:100%;background:var(--c)}
 .hand{display:grid;gap:10px}
@@ -135,6 +148,19 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .update{position:sticky;top:0;z-index:15;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;margin:-8px 0 10px;background:var(--rare);color:#2b2018;font-weight:700;border-radius:0 0 4px 4px;box-shadow:0 4px 12px #0006}
 .update[hidden]{display:none}
 .update button{min-height:38px;background:var(--paper)}
+.help .box{width:min(640px,100%);max-height:min(86vh,760px);overflow-y:auto;text-align:left;padding:18px 20px}
+.help h3{margin:0 0 4px;font-size:24px}
+.help .tabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 12px;border-bottom:1px solid var(--line)}
+.help .tabs button{min-height:40px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;box-shadow:none;font-weight:700;color:var(--dim)}
+.help .tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.help section{display:none}
+.help section.on{display:block}
+.help ol,.help ul{margin:0 0 12px;padding-left:1.3em;color:var(--ink);font-size:15px;line-height:1.7}
+.help h4{margin:10px 0 4px;font-family:"Shippori Mincho",serif;font-size:17px}
+.help p{color:var(--ink);text-align:left;margin:0 0 10px}
+.help .row{justify-content:flex-end;margin-top:8px}
+.join{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.join input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:3px;background:#fffdf6;width:min(14em,100%)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:3px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;box-shadow:0 6px 16px #0006}
 .toast.on{opacity:1}
 .gmonly{display:none}
@@ -145,6 +171,7 @@ body.isgm .gmonly{display:revert}
 
 /* landscape phones: short and wide */
 @media (orientation:landscape) and (max-height:540px){
+.help .box{max-height:92vh;padding:12px 16px}
 .wrap{padding-top:8px}
 header.bar{min-height:0;padding:10px 14px;grid-template-columns:minmax(0,1fr) auto;background-position:center 45%}
 h1{font-size:24px}
@@ -196,6 +223,7 @@ button.step{min-height:36px}
       <span class="conn" id="conn">接続中…</span>
       <span class="me" id="me">観戦中</span>
       <button id="leave" hidden>退出</button>
+      <button id="helpBtn">使い方</button>
       <button id="invite" class="gmonly">招待リンクをコピー</button>
       <a id="toGm" class="vlink" href="#gm" hidden>GM画面へ</a>
       <a id="toPl" class="vlink" href="#" hidden>プレイヤー画面へ</a>
@@ -206,6 +234,9 @@ button.step{min-height:36px}
     <h2>部屋を作る</h2>
     <p class="hint">GMはここで部屋を作る。作るとGM画面が開くので、「招待リンクをコピー」でプレイヤーにリンクを送る。プレイヤーはアカウントなしで入れる。</p>
     <button id="mkRoom" class="pri">新しい部屋を作ってGMになる</button>
+    <div class="join"><button id="backRoom" hidden></button></div>
+    <form class="join" id="joinForm"><input id="joinCode" placeholder="部屋のコード（例：ukycu2dw）" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="部屋のコード"><button>この部屋に入る</button></form>
+    <div class="join"><button id="installBtn">アプリとしてホーム画面に入れる</button></div>
   </section>
   <section class="quest" aria-label="進行">
     <div class="steps" id="steps"></div>
@@ -283,6 +314,59 @@ button.step{min-height:36px}
     <div class="row"><button id="seatYes" class="pri">はい</button><button id="seatNo">いいえ</button></div>
   </div>
 </div>
+<div class="modal help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpT">
+  <div class="box">
+    <h3 id="helpT">使い方</h3>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="pl" aria-selected="true">プレイヤー</button>
+      <button role="tab" data-tab="gm" aria-selected="false">GM</button>
+      <button role="tab" data-tab="app" aria-selected="false">アプリにする</button>
+      <button role="tab" data-tab="faq" aria-selected="false">困ったとき</button>
+    </div>
+    <section data-sec="pl" class="on">
+      <h4>はじめに</h4>
+      <ol><li>GMから届いた招待リンクを開く。アカウントは要らない。</li><li>「パーティ」から自分のキャラを押し、「はい」で席に座る。座ったあとは自分では変えられない。</li><li>ハンドアウト（自分だけの秘密の資料）はGMから個別に届く。</li></ol>
+      <h4>調査</h4>
+      <ul><li>「第1調査」「第2調査」のときだけ、見取り図の部屋を押すとカードを1枚引ける。</li><li>回数は第1調査が3回、第2調査が2回。自分の部屋は調べられない。</li><li>金色の札は深掘りカード。第2調査から引ける。</li></ul>
+      <h4>カード</h4>
+      <ul><li>引いたカードは「手札」に出て、自分にしか見えない。</li><li>「全員に公開」で、みんなの「公開された証拠」に並ぶ。</li><li>「○○に渡す」で、他のキャラに渡せる。</li></ul>
+      <h4>投票と退出</h4>
+      <ul><li>「投票」の段階で、犯人だと思う人を1人選ぶ。締め切りまで変えられる。</li><li>「退出」を押すと席が空く。手札は席に残るので、代わりの人が続きから遊べる。タブを閉じるだけなら席はそのまま。</li></ul>
+    </section>
+    <section data-sec="gm">
+      <h4>部屋を作る</h4>
+      <ol><li>最初の画面で「新しい部屋を作ってGMになる」。GM画面（アドレスの最後が #gm）が開く。</li><li>「招待リンクをコピー」で、プレイヤーにリンクを送る。</li><li>GMは同じ端末・同じブラウザで続ける。別の端末ではGMの操作ができない。</li></ol>
+      <h4>進行</h4>
+      <ul><li>上に並んだ段階名を押すとその段階へ飛ぶ。「前へ」「次へ」で1つずつ動く。</li><li>「開始」でタイマーが動く。時間は全員の画面で同じ。</li><li>イベントの段階でスマートウォッチが公開され、深掘りカードが解禁される。</li></ul>
+      <h4>代わりに操作する</h4>
+      <ul><li>GM画面でキャラを選ぶと、そのキャラとして調査・公開・受け渡し・投票ができる。全員の手札が見える。</li><li>「文面をコピー」でカードの文を本人にDMできる。</li><li>座り間違えた人がいたら、そのキャラを選んで「○○の席を空ける」。</li></ul>
+      <h4>画面共有</h4>
+      <ul><li>招待リンクを自分でも別のタブで開くと「配信用の画面」になる。GMの操作も手札も映らないので、こちらを共有する。</li></ul>
+      <h4>やり直し</h4>
+      <ul><li>「最初から」を3秒以内に2回押すと、同じ部屋のまま全部リセット。ゲーム中は押さないこと。</li><li>操作を間違えたら「最後の操作を取り消す」。</li></ul>
+    </section>
+    <section data-sec="app">
+      <p>ホーム画面にアイコンを置くと、アプリのように全画面で開ける。</p>
+      <h4>iPhone（Safari）</h4>
+      <ol><li>Safariでボードを開く（LINEなどの中ではなく、Safariで）。</li><li>下の共有ボタン（四角から矢印が出たマーク）を押す。</li><li>「ホーム画面に追加」→「追加」。</li></ol>
+      <h4>Android（Chrome）</h4>
+      <ol><li>Chromeでボードを開く。</li><li>右上の︙ →「ホーム画面に追加」または「アプリをインストール」。最初の画面の「アプリとしてホーム画面に入れる」ボタンからもできる。</li></ol>
+      <h4>PC（Chrome・Edge）</h4>
+      <ol><li>アドレス欄の右にあるインストールのマークを押す。</li></ol>
+      <p>アプリから開くと最初の画面になる。「前の部屋に戻る」か、部屋のコードを入れて入る。部屋のコードは招待リンクの「room=」のあとの文字。</p>
+    </section>
+    <section data-sec="faq">
+      <ul>
+        <li><b>上に金色の帯が出た</b>：ボードが新しくなった合図。「更新する」を押す。席はそのまま。</li>
+        <li><b>右上に「この部屋は見つからない」</b>：リンクが途中で切れている。招待リンクをもう一度もらう。</li>
+        <li><b>席に戻れない・別の人扱いになった</b>：ブラウザのデータを消した、別のブラウザやシークレットタブで開いた、のどれか。GMに席を空けてもらって座り直す。</li>
+        <li><b>横向きにならない</b>：画面の回転ロックを外す。LINEやDiscordの中で開いているなら、SafariやChromeで開き直す。</li>
+        <li><b>押しても何も起きない</b>：右上の表示が「共有中」か確かめる。違うときはページを開き直す。</li>
+      </ul>
+    </section>
+    <div class="row"><button id="helpClose" class="pri">閉じる</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -325,7 +409,7 @@ const C=[
  {id:'v2',r:'living',no:'リビング2',n:'浴室の脱衣所',t:'クロウの服。給湯器の表示では、お湯が使われたのは23:46〜23:57。'},
  {id:'t1',img:'img/ash.jpg',r:'terrace',no:'テラス1',n:'灰皿',t:'吸い殻が3本。うち2本はガンテツの銘柄で、まだ新しい。残る1本は雨に湿って古く、BBQのときのものらしい。ここからは2階の書斎の窓が見上げられる。'}];
 const PH=[{n:'導入',m:20},{n:'自己紹介',m:15},{n:'第1調査',m:30,inv:3},{n:'第1議論',m:35},{n:'イベント',m:10},{n:'第2調査',m:20,inv:2},{n:'第2議論',m:30},{n:'投票',m:5},{n:'エンディング',m:15}];
-const VERSION='2026-11-28a';
+const VERSION='2026-11-28e';
 const DEEP_FROM=4,VOTE=7,LKEY='lastlogin-board-v2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -455,6 +539,7 @@ function renderParty(){
     return '<button class="pc '+(sel?'sel':'')+'" style="--c:'+p.c+'" data-p="'+p.id+'" aria-pressed="'+sel+'">'+
       '<img class="av" src="'+(ST.phase>=6?p.q:p.img)+'" alt="'+esc(p.n)+'"><span class="n">'+esc(p.n)+'</span>'+
       '<span class="s">'+esc(st)+' ・ 手札'+held+'枚'+(ph.inv?' ・ 調査あと'+left:'')+'</span>'+
+      '<span class="chips">'+C.filter(c=>G.hold[c.id]===p.id).map(c=>'<i class="chip'+(G.pub.includes(c.id)?' pub':'')+(G.isDeep(c)?' deep':'')+'" title="'+(G.pub.includes(c.id)?'公開済み':'非公開')+'">'+esc(c.no)+'</i>').join('')+'</span>'+
       '<span class="bar2"><i style="width:'+pct+'%"></i></span></button>';
   }).join('');
 }
@@ -562,6 +647,27 @@ async function checkVersion(){
 $('updBtn').onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now().toString(36));location.replace(u.toString())};
 checkVersion();const vt=setInterval(checkVersion,120000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
+/* ---- help ---- */
+const HELPKEY='lastlogin-help-seen';
+function openHelp(tab){$('help').hidden=false;showTab(tab||(location.hash==='#gm'?'gm':'pl'));$('helpClose').focus()}
+function showTab(t){document.querySelectorAll('#help [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('#help [data-sec]').forEach(s=>s.classList.toggle('on',s.dataset.sec===t))}
+$('helpBtn').onclick=()=>openHelp();
+$('helpClose').onclick=()=>{$('help').hidden=true;try{localStorage.setItem(HELPKEY,'1')}catch(e){}};
+document.querySelectorAll('#help [data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('help').addEventListener('click',e=>{if(e.target===$('help'))$('helpClose').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('help').hidden)$('helpClose').click()});
+try{if(!localStorage.getItem(HELPKEY))setTimeout(()=>openHelp(),600)}catch(e){}
+/* ---- app (home-screen install) ---- */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+$('installBtn').onclick=async()=>{if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;return}openHelp('app')};
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('installBtn').hidden=true;
+/* ---- lobby: last room and join by code ---- */
+const ROOMKEY='lastlogin-last-room';
+const goRoom=(code,gm)=>{location.href=location.pathname+'?room='+code+(gm?'#gm':'')};
+$('joinForm').onsubmit=e=>{e.preventDefault();const raw=$('joinCode').value.trim();const m=raw.match(/room=([a-z0-9]+)/i);const code=(m?m[1]:raw).replace(/[^a-z0-9]/gi,'');if(code)goRoom(code,false);else toast('部屋のコードを入れて')};
+try{const last=JSON.parse(localStorage.getItem(ROOMKEY)||'null');if(last&&last.room&&!ROOM){$('backRoom').hidden=false;$('backRoom').textContent=(last.gm?'GMとして':'')+'前の部屋（'+last.room+'）に戻る';$('backRoom').onclick=()=>goRoom(last.room,last.gm)}}catch(e){}
 window.addEventListener('hashchange',()=>{VIEW=location.hash==='#gm'?'gm':'player';render()});
 const jump=i=>{if(!gmUI()||i<0||i>=PH.length||i===ST.phase)return;setState({phase:i,left:PH[i].m*60,run:false,endAt:0,startedAt:null});toast('「'+PH[i].n+'」に移った')};
 $('next').onclick=()=>jump(ST.phase+1);
@@ -600,7 +706,10 @@ lsLoad();render();
   };
   if(!ROOM){mode='local';isGM=false;canWrite=false;$('lobby').hidden=false;$('conn').textContent='部屋に入っていない';render();return}
   mode='db';MV=[];ST=Object.assign(freshState(),{round:'r0'});isGM=false;canWrite=true;render();
-  pingAt=Date.now();send({type:'ping',ts:SERVER_TS(),sentAt:pingAt});
+  /* clock offset: write a server timestamp, read it back from the server */
+  const calib=async()=>{try{const t0=Date.now();const ref=await db.collection(BASE+'moves').add({type:'ping',uid:me,round:'ping',at:t0,phase:0,ts:SERVER_TS(),sentAt:t0});
+    const t1=Date.now();const d=await ref.get({source:'server'});const v=d.data()&&d.data().ts;if(v){OFF=Math.round(tsMs(v)-(t0+t1)/2);renderTime()}}catch(e){}};
+  calib();setInterval(calib,10*60*1000);
   let gotState=false,gotMoves=false;
   const slow=setTimeout(()=>{$('conn').textContent='共有データにまだつながらない';$('conn').classList.add('bad')},10000);
   const ok=()=>{if(gotState&&gotMoves){clearTimeout(slow);$('conn').classList.remove('bad');$('conn').textContent=isGM?'共有中・あなたはGM':'共有中'}};
@@ -608,9 +717,10 @@ lsLoad();render();
   const unS=db.doc(BASE+'state/main').onSnapshot(s=>{
     if(!s.exists){if(!s.metadata.fromCache){clearTimeout(slow);$('conn').textContent='この部屋は見つからない';$('conn').classList.add('bad')}return}
     ST=Object.assign(freshState(),s.data({serverTimestamps:'estimate'}));isGM=ST.gmUid===me;
+    try{localStorage.setItem('lastlogin-last-room',JSON.stringify({room:ROOM,gm:isGM}))}catch(e){}
     if(!s.metadata.fromCache){gotState=true;ok()}render()},lost);
   const unM=db.collection(BASE+'moves').onSnapshot(s=>{MV=s.docs.map(x=>Object.assign({_id:x.id,_pend:!!(x.metadata&&x.metadata.hasPendingWrites)},x.data({serverTimestamps:'estimate'})));
-    if(pingAt){const mine=MV.find(m=>m.type==='ping'&&m.uid===me&&m.sentAt===pingAt&&m.ts&&!m._pend);if(mine){OFF=Math.round(tsMs(mine.ts)-(pingAt+Date.now())/2);pingAt=0;renderTime()}}if(!s.metadata.fromCache){gotMoves=true;ok()}render()},lost);
+if(!s.metadata.fromCache){gotMoves=true;ok()}render()},lost);
 })();
 $('invite').onclick=()=>{const url=location.origin+location.pathname+'?room='+ROOM;navigator.clipboard.writeText(url).then(()=>toast('招待リンクをコピーした')).catch(()=>toast('コピーできなかった。アドレス欄のURLから #gm を消して送って'))};
 }
