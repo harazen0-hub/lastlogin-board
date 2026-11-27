@@ -124,6 +124,14 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim
 label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .lobby{margin:16px 0}
 .lobby[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#1a110bcc}
+.modal[hidden]{display:none}
+.modal .box{width:min(420px,100%);background:var(--paper);border:3px double var(--rare);border-radius:4px;padding:20px;box-shadow:0 12px 30px #0008;text-align:center}
+.modal .box img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:center top;box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--c,var(--line))}
+.modal h3{font-family:"Shippori Mincho",serif;font-size:22px;margin:12px 0 6px}
+.modal p{margin:0 0 16px;color:var(--dim);font-size:15px}
+.modal .row{display:flex;gap:10px;justify-content:center}
+.modal .row button{min-width:110px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:3px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;box-shadow:0 6px 16px #0006}
 .toast.on{opacity:1}
 .gmonly{display:none}
@@ -169,6 +177,10 @@ button.step{min-height:36px}
 .board{margin-top:12px}
 .event{grid-template-columns:minmax(0,120px) minmax(0,1fr)}
 .evi{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.modal .box{padding:12px 16px}
+.modal .box img{width:56px;height:56px}
+.modal h3{font-size:19px;margin:8px 0 4px}
+.modal p{margin-bottom:10px;font-size:14px}
 }
 </style>
 </head>
@@ -258,6 +270,14 @@ button.step{min-height:36px}
     </section>
   </div>
 </div>
+<div class="modal" id="seatAsk" hidden role="dialog" aria-modal="true" aria-labelledby="seatQ">
+  <div class="box">
+    <img id="seatImg" alt="">
+    <h3 id="seatQ"></h3>
+    <p>座ったあとは、自分では変えられない。変えたいときはGMに頼むこと。</p>
+    <div class="row"><button id="seatYes" class="pri">はい</button><button id="seatNo">いいえ</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -310,6 +330,13 @@ const freshState=()=>({round:'r'+Date.now().toString(36),phase:0,left:PH[0].m*60
 
 /* ---- connection: shared db when available, this browser alone otherwise ---- */
 let db=null,me='local',isGM=true,canWrite=true,mode='local';
+let OFF=0,pingAt=0;                                   // OFF = server clock - this device's clock (ms)
+const SERVER_TS=()=>firebase.firestore.FieldValue.serverTimestamp();
+const tsMs=t=>t&&typeof t.toMillis==='function'?t.toMillis():(typeof t==='number'?t:0);
+const nowS=()=>Date.now()+OFF;
+const timeLeft=()=>{if(!ST.run)return ST.left;
+  if(mode==='db'){const st=tsMs(ST.startedAt);return st?Math.round((st+ST.left*1000-nowS())/1000):ST.left}
+  return Math.round((ST.endAt-Date.now())/1000)};
 const ROOM=(new URLSearchParams(location.search).get('room')||'').replace(/[^a-z0-9]/gi,'').slice(0,20);
 const BASE='games/'+ROOM+'/';
 let ST=freshState(),MV=[];   // shared state doc + move list
@@ -327,8 +354,8 @@ function setState(patch){
   render();
 }
 function send(m){
-  m=Object.assign({round:ST.round,at:Date.now(),uid:me,phase:ST.phase},m);
-  if(mode==='db'){queue(()=>db.collection(BASE+'moves').add(m))}
+  m=Object.assign({round:ST.round,at:nowS(),uid:me,phase:ST.phase},m);
+  if(mode==='db'){m.sat=SERVER_TS();queue(()=>db.collection(BASE+'moves').add(m))}
   else{m._id='l'+Date.now()+Math.random().toString(36).slice(2,6);MV.push(m);render()}
 }
 function dropMove(id){
@@ -339,13 +366,15 @@ function dropMove(id){
 /* ---- replay every move of this round into the game ---- */
 function replay(){
   const g={hold:{},pub:[],used:{},seat:{},votes:{},log:[]};
-  const ms=MV.filter(m=>m.round===ST.round).sort((a,b)=>a.at-b.at||String(a._id).localeCompare(String(b._id)));
+  const ord=m=>tsMs(m.sat)||m.at;
+  const ms=MV.filter(m=>m.round===ST.round).sort((a,b)=>ord(a)-ord(b)||String(a._id).localeCompare(String(b._id)));
   const isDeep=c=>c.deep||(c.id==='l1'&&ST.lunaDeep);
   g.deck=(r,ph)=>{const all=C.filter(c=>c.r===r&&!g.hold[c.id]);const n=all.filter(c=>!isDeep(c)),d=all.filter(isDeep);return{n,d,open:n.concat(ph>=DEEP_FROM?d:[])}};
   g.isDeep=isDeep;
   for(const m of ms){
     const p=pOf(m.p);if(!p)continue;
-    if(m.type==='seat'){for(const k in g.seat)if(g.seat[k]===m.uid)delete g.seat[k];if(!m.leave){g.seat[p.id]=m.uid;g.log.push([m.at,p.n+'の席に誰かが座った'])}continue}
+    if(m.type==='seat'){if(m.leave||g.seat[p.id]||Object.values(g.seat).includes(m.uid))continue;g.seat[p.id]=m.uid;g.log.push([m.at,p.n+'の席に誰かが座った']);continue}
+    if(m.type==='unseat'){if(mode!=='db'||m.uid===ST.gmUid){if(g.seat[p.id]){delete g.seat[p.id];g.log.push([m.at,'GMが'+p.n+'の席を空けた'])}}continue}
     if(m.type==='draw'){
       const ph=PH[m.phase];if(!ph||!ph.inv||p.room===m.room)continue;
       const u=(g.used[p.id]=g.used[p.id]||{});if((u[m.phase]||0)>=ph.inv)continue;
@@ -412,7 +441,7 @@ function renderMap(){
 }
 function renderParty(){
   const ph=PH[ST.phase],mine=mySeat();
-  $('partyHint').textContent=cast()?'配信用の画面。キャラの操作はGM画面でする。':gmView?'操作するキャラを選ぶ。来られない人の代わりに動かせる。':!canWrite?'このボードは見るだけになっている。':mine?'自分の席を押すと席を立つ。':'自分が演じるキャラを押して席に座る。';
+  $('partyHint').textContent=cast()?'配信用の画面。キャラの操作はGM画面でする。':gmView?'操作するキャラを選ぶ。来られない人の代わりに動かせる。':!canWrite?'このボードは見るだけになっている。':mine?'席を移りたいときはGMに頼んで。':'自分が演じるキャラを押して席に座る。';
   $('party').innerHTML=P.map(p=>{
     const held=C.filter(c=>G.hold[c.id]===p.id).length,left=invLeft(p.id),pct=ph.inv?left/ph.inv*100:0;
     const taken=G.seat[p.id],sel=gmView?pick===p.id:mine===p.id;
@@ -428,8 +457,9 @@ function renderHand(){
   if(!a){$('handTitle').textContent='手札';$('hand').innerHTML='<p class="empty">'+(cast()?'配信用の画面なので、手札は映さない。':'席を選ぶと、自分のカードがここに出る。')+'</p>';return}
   const p=pOf(a),cards=C.filter(c=>G.hold[c.id]===a);
   $('handTitle').textContent=p.n+'の手札';
-  if(!cards.length){$('hand').innerHTML='<p class="empty">まだカードはない。</p>';return}
-  $('hand').innerHTML=cards.map(c=>{
+  const free=gmView&&G.seat[a]?'<div class="acts" style="margin-bottom:8px"><button data-unseat="'+a+'">'+esc(p.n)+'の席を空ける</button></div>':'';
+  if(!cards.length){$('hand').innerHTML=free+'<p class="empty">まだカードはない。</p>';return}
+  $('hand').innerHTML=free+cards.map(c=>{
     const pub=G.pub.includes(c.id);
     return '<div class="card '+(G.isDeep(c)?'deep':'')+'" style="--c:'+p.c+'">'+
       '<div class="t">'+esc(c.n)+'<span>'+esc(c.no)+(pub?' ・ 公開済み':' ・ あなただけが見ている')+'</span></div>'+(c.img?'<img src="'+c.img+'" alt="'+esc(c.n)+'" loading="lazy">':'')+'<p>'+esc(c.t)+'</p>'+
@@ -468,7 +498,7 @@ function renderLog(){
   $('undo').disabled=!G.last;$('lunaDeep').checked=!!ST.lunaDeep;
 }
 function renderTime(){
-  let left=ST.left;if(ST.run)left=Math.round((ST.endAt-Date.now())/1000);
+  let left=timeLeft();
   const over=left<0,a=Math.abs(left);
   $('time').textContent=(over?'+':'')+String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0');
   $('time').classList.toggle('over',over);$('tPlay').textContent=ST.run?'一時停止':'開始';
@@ -487,21 +517,36 @@ document.addEventListener('click',e=>{
     if(cast()){toast('配信用の画面では操作できない。GM画面で操作して');return}
     if(!canWrite){toast('観戦中は席に座れない');return}
     const id=b.dataset.p,taken=G.seat[id];
-    if(taken===me){send({type:'seat',p:id,leave:true});toast('席を立った');return}
-    if(taken&&mode==='db'){toast(pOf(id).n+'の席にはもう誰かが座っている');return}
-    send({type:'seat',p:id});toast(pOf(id).n+'の席に座った');return}
+    if(taken===me)return;
+    if(taken){toast('その席は空いていません');return}
+    if(mySeat()){toast('席を移るときはGMに頼んで');return}
+    askSeat(id);return}
+  if(b.dataset.unseat&&gmView){send({type:'unseat',p:b.dataset.unseat});toast(pOf(b.dataset.unseat).n+'の席を空けた');return}
   const a=actor();
   if(b.dataset.rev&&a){send({type:'reveal',p:a,card:b.dataset.rev});return}
   if(b.dataset.give&&a){send({type:'give',p:a,card:b.dataset.give,to:b.dataset.to});toast(pOf(b.dataset.to).n+'に渡した');return}
   if(b.dataset.vote&&a){send({type:'vote',p:a,target:b.dataset.vote});toast(pOf(b.dataset.vote).n+'に投票した');return}
 });
+let asking=null;
+function askSeat(id){const p=pOf(id);asking=id;$('seatQ').textContent=p.n+'の席に座りますか？';$('seatImg').src=p.img;$('seatImg').alt=p.n;
+  $('seatAsk').style.setProperty('--c',p.c);$('seatAsk').hidden=false;$('seatYes').focus()}
+function closeSeat(){$('seatAsk').hidden=true;asking=null}
+$('seatYes').onclick=()=>{const id=asking;closeSeat();if(!id)return;
+  if(G.seat[id]){toast('その席は空いていません');return}
+  if(mySeat()){toast('席を移るときはGMに頼んで');return}
+  send({type:'seat',p:id});toast(pOf(id).n+'の席に座った')};
+$('seatNo').onclick=closeSeat;
+$('seatAsk').addEventListener('click',e=>{if(e.target===$('seatAsk'))closeSeat()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('seatAsk').hidden)closeSeat()});
 window.addEventListener('hashchange',()=>{VIEW=location.hash==='#gm'?'gm':'player';render()});
-const jump=i=>{if(!gmUI()||i<0||i>=PH.length||i===ST.phase)return;setState({phase:i,left:PH[i].m*60,run:false,endAt:0});toast('「'+PH[i].n+'」に移った')};
+const jump=i=>{if(!gmUI()||i<0||i>=PH.length||i===ST.phase)return;setState({phase:i,left:PH[i].m*60,run:false,endAt:0,startedAt:null});toast('「'+PH[i].n+'」に移った')};
 $('next').onclick=()=>jump(ST.phase+1);
 $('prev').onclick=()=>jump(ST.phase-1);
 $('steps').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b)jump(Number(b.dataset.ph))});
-$('tPlay').onclick=()=>{if(ST.run)setState({left:Math.round((ST.endAt-Date.now())/1000),run:false});else setState({endAt:Date.now()+ST.left*1000,run:true})};
-$('tReset').onclick=()=>setState({run:false,endAt:0,left:PH[ST.phase].m*60});
+$('tPlay').onclick=()=>{
+  if(ST.run){setState({left:timeLeft(),run:false,startedAt:null,endAt:0});return}
+  if(mode==='db')setState({run:true,startedAt:SERVER_TS(),endAt:0});else setState({endAt:Date.now()+ST.left*1000,run:true})};
+$('tReset').onclick=()=>setState({run:false,endAt:0,startedAt:null,left:PH[ST.phase].m*60});
 $('undo').onclick=()=>{if(G.last){dropMove(G.last._id);toast('最後の操作を取り消した')}};
 let armed=0;
 $('reset').onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();toast('もう一度押すと最初からになる');return}
@@ -531,15 +576,17 @@ lsLoad();render();
   };
   if(!ROOM){mode='local';isGM=false;canWrite=false;$('lobby').hidden=false;$('conn').textContent='部屋に入っていない';render();return}
   mode='db';MV=[];ST=Object.assign(freshState(),{round:'r0'});isGM=false;canWrite=true;render();
+  pingAt=Date.now();send({type:'ping',ts:SERVER_TS(),sentAt:pingAt});
   let gotState=false,gotMoves=false;
   const slow=setTimeout(()=>{$('conn').textContent='共有データにまだつながらない';$('conn').classList.add('bad')},10000);
   const ok=()=>{if(gotState&&gotMoves){clearTimeout(slow);$('conn').classList.remove('bad');$('conn').textContent=isGM?'共有中・あなたはGM':'共有中'}};
   const lost=()=>{clearTimeout(slow);$('conn').textContent='共有データが切れた';$('conn').classList.add('bad')};
   const unS=db.doc(BASE+'state/main').onSnapshot(s=>{
     if(!s.exists){if(!s.metadata.fromCache){clearTimeout(slow);$('conn').textContent='この部屋は見つからない';$('conn').classList.add('bad')}return}
-    ST=Object.assign(freshState(),s.data());isGM=ST.gmUid===me;
+    ST=Object.assign(freshState(),s.data({serverTimestamps:'estimate'}));isGM=ST.gmUid===me;
     if(!s.metadata.fromCache){gotState=true;ok()}render()},lost);
-  const unM=db.collection(BASE+'moves').onSnapshot(s=>{MV=s.docs.map(x=>Object.assign({_id:x.id},x.data()));if(!s.metadata.fromCache){gotMoves=true;ok()}render()},lost);
+  const unM=db.collection(BASE+'moves').onSnapshot(s=>{MV=s.docs.map(x=>Object.assign({_id:x.id,_pend:!!(x.metadata&&x.metadata.hasPendingWrites)},x.data({serverTimestamps:'estimate'})));
+    if(pingAt){const mine=MV.find(m=>m.type==='ping'&&m.uid===me&&m.sentAt===pingAt&&m.ts&&!m._pend);if(mine){OFF=Math.round(tsMs(mine.ts)-(pingAt+Date.now())/2);pingAt=0;renderTime()}}if(!s.metadata.fromCache){gotMoves=true;ok()}render()},lost);
 })();
 $('invite').onclick=()=>{const url=location.origin+location.pathname+'?room='+ROOM;navigator.clipboard.writeText(url).then(()=>toast('招待リンクをコピーした')).catch(()=>toast('コピーできなかった。アドレス欄のURLから #gm を消して送って'))};
 }
