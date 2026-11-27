@@ -159,6 +159,16 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .help h4{margin:10px 0 4px;font-family:"Shippori Mincho",serif;font-size:17px}
 .help p{color:var(--ink);text-align:left;margin:0 0 10px}
 .help .row{justify-content:flex-end;margin-top:8px}
+.pick .box{width:min(480px,100%);text-align:left;max-height:90vh;overflow-y:auto}
+.pick h3{text-align:center}.pick #pickH{text-align:center}
+.plist{display:grid;gap:8px;margin:0 0 14px}
+.plist button{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left;min-height:48px;width:100%}
+.plist button b{flex:0 0 auto;font-size:13px;padding:2px 8px;border:1px solid var(--line);border-radius:3px;background:#fff8}
+.plist button span{flex:1}
+.plist button small{color:var(--dim);font-weight:400}
+.plist button.deep{border-color:var(--rare);background:#f6ecd0}
+.plist button.deep b{border-color:var(--rare)}
+.plist button:disabled{opacity:.55;cursor:default}
 .docs .box{width:min(760px,100%)}
 .docs table{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:14px;line-height:1.55}
 .docs th,.docs td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
@@ -179,6 +189,25 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .ending .rd{color:var(--dim);font-size:14px;margin:-4px 0 14px}
 .ending figure.read{grid-template-columns:minmax(0,1fr);align-items:start}
 .ending figure.read img{max-width:760px;max-height:380px;justify-self:center}
+.ending .stage{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line);background:#0b0d12}
+.ending .stage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;aspect-ratio:auto;border:0}
+.stage .say{position:absolute;left:3%;right:3%;bottom:4%;padding:12px 18px;background:#0b0d12db;color:#f4efe4;border-left:6px solid var(--c);border-radius:4px;font-size:clamp(15px,1.9vw,22px);line-height:1.7}
+.stage .say p{margin:0;font-size:inherit;line-height:inherit}
+.stage .say b{display:block;color:var(--c);filter:brightness(1.5);font-size:.8em;margin-bottom:2px}
+.stage .say em{font-style:normal;margin-left:.7em;padding:1px 9px;border-radius:10px;background:var(--c);color:#fff;filter:brightness(.8);font-size:.85em}
+.stage .say.gm{border-left-color:transparent;color:#d8d0bf}
+.stage .say.mine{box-shadow:0 0 0 3px var(--c),0 0 24px var(--c)}
+.stage .say.fin{text-align:center;border-left-color:transparent;letter-spacing:.3em}
+.stage .etitle{position:absolute;left:0;right:0;bottom:7%;text-align:center;color:#e8fbff;font-family:"Shippori Mincho",serif;font-size:clamp(17px,2.6vw,30px);text-shadow:0 0 14px #000,0 0 4px #000}
+.stage .etitle small{display:none}
+.ending .rctl{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.ending .rctl .prog{min-width:6em;text-align:center;color:var(--dim);font-variant-numeric:tabular-nums}
+.ending .rhint{text-align:center;color:var(--dim);font-size:14px;margin:0 0 8px}
+.ending details{margin-top:6px}.ending summary{cursor:pointer;color:var(--dim);font-size:14px}
+.ending details .script{margin-top:8px}
+.script li.now{outline:2px solid var(--rare);outline-offset:-2px}
+@media(max-width:700px){.ending .stage{aspect-ratio:auto}.ending .stage>img{position:static;height:auto;aspect-ratio:16/9}
+ .stage .say,.stage .etitle{position:static;margin:0;border-radius:0}.stage .etitle{background:#0b0d12;padding:10px}.stage .say{min-height:5.5em}}
 .script{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .script li{display:grid;grid-template-columns:5em minmax(0,1fr);gap:10px;padding:6px 10px;border-left:4px solid var(--c);font-size:16px;line-height:1.75}
 .script li b{color:var(--c);white-space:nowrap}
@@ -316,8 +345,7 @@ button.step{min-height:36px}
       <div id="vres"></div>
       <div class="tools gmonly">
         <button id="showVotes">投票結果を出す</button>
-        <button id="runoff" class="pri" hidden>決選投票を始める</button>
-        <button id="truthBtn">真相を公開</button>
+        <button id="truthBtn" class="pri">エンディングを始める</button>
       </div>
       <div id="truth"></div>
     </section>
@@ -355,17 +383,17 @@ button.step{min-height:36px}
       <h4>はじめに</h4>
       <ol><li>GMから届いた招待リンクを開く。アカウントは要らない。</li><li>「パーティ」から自分のキャラを押し、「はい」で席に座る。座ったあとは自分では変えられない。</li><li>右上の「資料」で、共通情報と自分のハンドアウト（自分だけの秘密の資料）が読める。ほかの人のハンドアウトは見えない。</li></ol>
       <h4>調査</h4>
-      <ul><li>「第1調査」「第2調査」のときだけ、見取り図の部屋を押すとカードを1枚引ける。</li><li>回数は第1調査が3回、第2調査が2回。自分の部屋は調べられない。</li><li>金色の札は深掘りカード。第2調査から引ける。</li></ul>
+      <ul><li>「第1調査」「第2調査」のときだけ、見取り図の部屋を押すと、その部屋のカードの名前が並ぶ。引きたいカードを選んで1枚引く。早い者勝ち。</li><li>回数は第1調査が3回、第2調査が2回。自分の部屋は調べられない。</li><li>金色の札は深掘りカード。第2調査から引ける。</li></ul>
       <h4>カード</h4>
       <ul><li>引いたカードは「手札」に出て、自分にしか見えない。</li><li>「全員に公開」で、みんなの「公開された証拠」に並ぶ。</li><li>「○○に渡す」で、他のキャラに渡せる。</li></ul>
       <h4>投票と退出</h4>
-      <ul><li>「投票」の段階で、犯人だと思う人を1人選ぶ。GMが「投票結果を出す」を押すまで変えられる。押されたら締め切り。</li><li>1位が同じ票数で並んだら、GMが決選投票を始める。並んだ人の中からもう一度1人選ぶ。</li><li>「退出」を押すと席が空く。手札は席に残るので、代わりの人が続きから遊べる。タブを閉じるだけなら席はそのまま。</li></ul>
+      <ul><li>「投票」の段階で、犯人だと思う人を1人選ぶ。GMが「投票結果を出す」を押すまで変えられる。押されたら締め切り。</li><li>1位が同じ票数で並んだら、誰も犯人とされず「迷宮入り」になる。</li><li>エンディングは読み合わせ。GMが1行ずつ進めるので、自分のキャラのセリフが出たら声に出して読む（画面に「あなたの番」と出る）。</li><li>「退出」を押すと席が空く。手札は席に残るので、代わりの人が続きから遊べる。タブを閉じるだけなら席はそのまま。</li></ul>
     </section>
     <section data-sec="gm">
       <h4>部屋を作る</h4>
       <ol><li>最初の画面で「新しい部屋を作ってGMになる」。GM画面（アドレスの最後が #gm）が開く。</li><li>「招待リンクをコピー」で、プレイヤーにリンクを送る。</li><li>GMは同じ端末・同じブラウザで続ける。別の端末ではGMの操作ができない。</li></ol>
       <h4>進行</h4>
-      <ul><li>上に並んだ段階名を押すとその段階へ飛ぶ。「前へ」「次へ」で1つずつ動く。</li><li>「開始」でタイマーが動く。時間は全員の画面で同じ。</li><li>イベントの段階でスマートウォッチが公開され、深掘りカードが解禁される。</li><li>「資料」でGMは4人分のハンドアウトを全部読める。プレイヤーには自分の分だけが見える。</li><li>「投票結果を出す」を押すとその時点で票が締め切られる。1位が並んだら「決選投票を始める」が出る。</li></ul>
+      <ul><li>上に並んだ段階名を押すとその段階へ飛ぶ。「前へ」「次へ」で1つずつ動く。</li><li>「開始」でタイマーが動く。時間は全員の画面で同じ。</li><li>イベントの段階でスマートウォッチが公開され、深掘りカードが解禁される。</li><li>「資料」でGMは4人分のハンドアウトを全部読める。プレイヤーには自分の分だけが見える。</li><li>「投票結果を出す」を押すとその時点で票が締め切られる。1位が並んだら迷宮入り。</li><li>「エンディングを始める」で、結果に合ったエンディングが全員の画面に1行ずつ出る。「次へ」か→キーで進め、GMは地の文を読む。最後まで進むと、プレイヤーにも真相の解説が出る。</li></ul>
       <h4>手札を見る</h4>
       <ul><li>GM画面でキャラを選ぶと、そのキャラの手札が見える。GMは真相を知っているので、代わりに調査・公開・投票はできない。</li><li>座り間違えた人がいたら、そのキャラを選んで「○○の席を空ける」。</li></ul>
       <h4>画面共有</h4>
@@ -401,6 +429,14 @@ button.step{min-height:36px}
     <div class="tabs" role="tablist" id="docTabs"></div>
     <div id="docBody"></div>
     <div class="row"><button id="docsClose" class="pri">閉じる</button></div>
+  </div>
+</div>
+<div class="modal pick" id="pickCard" hidden role="dialog" aria-modal="true" aria-labelledby="pickT">
+  <div class="box">
+    <h3 id="pickT"></h3>
+    <p id="pickH"></p>
+    <div class="plist" id="plist"></div>
+    <div class="row"><button id="pickNo">やめる</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -445,15 +481,15 @@ const C=[
  {id:'v2',r:'living',no:'リビング2',n:'浴室の脱衣所',t:'クロウの服。給湯器の表示では、お湯が使われたのは23:46〜23:57。'},
  {id:'t1',img:'img/ash.jpg',r:'terrace',no:'テラス1',n:'灰皿',t:'吸い殻が3本。うち2本はガンテツの銘柄で、まだ新しい。残る1本は雨に湿って古く、BBQのときのものらしい。ここからは2階の書斎の窓が見上げられる。'}];
 const PH=[{n:'導入',m:20},{n:'自己紹介',m:15},{n:'第1調査',m:30,inv:3},{n:'第1議論',m:35},{n:'イベント',m:10},{n:'第2調査',m:20,inv:2},{n:'第2議論',m:30},{n:'投票',m:5},{n:'エンディング',m:15}];
-const VERSION='2026-11-28k';
-const ENDS={"luna": {"title": "トゥルーエンド「ラストログイン」", "kind": "true", "scenes": [{"img": "img/end_true1.jpg", "lines": [["gm", "投票の結果、指されたのはルナだった。長い沈黙のあと、ルナはスマホを伏せた。"], ["luna", "……2.5秒ごとに押す設定なら、人間っぽく見えると思ったんだ。"], ["crow", "人間は、2.50秒きっかりでは押せない。……あれを売ったのは、俺だ。"], ["gan", "クロウ、お前……。"], ["crow", "わかってる。俺も、朝になったら全部話す。"], ["mint", "レインはね、あなたが自分で言うのを、ずっと待ってたんだと思う。"], ["gm", "ミントは書斎の机から、レインの発表メモを取り上げた。「②ギルド内の不正について（本人から言わせる）」。その下に、小さな字の書き足しがあった。"], ["mint", "「ちゃんと言えたら、みんなで許そう。新作でも、この5人でやる」"], ["luna", "……レインさんは、私が自分で言うのを待ってたんだよね。0時に言えば、それだけでよかったのに。"], ["gan", "（タバコの箱を握りつぶして）……朝まで、ここにいよう。全員で。"], ["gm", "朝、まだ雨の残る山道を、警察の車が上ってくる。"]]}, {"img": "img/end_true2.jpg", "lines": [["gm", "12月31日、23時59分。サーバーが落ちる、その直前。"], ["mint", "……みんな、ログインしてる？"], ["crow", "今日は指揮はいらないな。最後は、ただ立ってるだけだ。"], ["gan", "タンクも、もう前に出なくていいか。"], ["gm", "ギルドホールには、4人のキャラが立っていた。ミント、ガンテツ、クロウ。そして4人目は、レインのキャラだった。遺族に頼んで、ミントが最後にログインさせたのだ。"], ["gm", "ルナのキャラは、もうそこにはいない。サーバーが落ちる瞬間、チャット欄に誰かが打った。"], ["all", "おつかれさま。"], ["gm", "――トゥルーエンド。"]]}]}, "mint": {"title": "バッドエンド「最初に見つけた人」", "kind": "bad", "scenes": [{"img": "", "lines": [["gm", "投票の結果、指されたのはミントだった。"], ["mint", "……私じゃない。私は、見つけただけ。"], ["gan", "でも、見つけてから悲鳴まで5分あった。その5分、何をしてた？"], ["mint", "……手紙を取り返してたの。私がレインに渡した手紙。「もう一度やり直したい」って書いたやつ。"], ["crow", "それを先に言ってくれれば、話は違ったかもしれない。"], ["mint", "言えるわけないでしょ。80万も返してないのに、やり直したいなんて。"], ["luna", "ミントさん……。（涙をぬぐいながら、そっと肩に手を置く）"], ["gm", "朝、警察はミントを連れていった。借用書と、隠していた手紙。疑う材料はそろっていた。"], ["gm", "パトカーの後部座席で、ミントは思い出していた。23時22分、ボイスで叫んだ自分の声。"], ["mint", "「ルナ、避けて！」……あのとき、返事、なかったよね。"], ["gm", "その言葉を聞いた人は、もう誰もいなかった。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "gan": {"title": "バッドエンド「お父さんの罪」", "kind": "bad", "scenes": [{"img": "", "lines": [["gm", "投票の結果、指されたのはガンテツだった。"], ["gan", "……そうか。俺か。"], ["crow", "22時40分、書斎で怒鳴っていたのはあなただ。ミントが廊下で聞いている。"], ["gan", "ゲームのアイテムを現金で売ってたこと……RMTのことは認める。子どもの学費が要った。通報すると言われて、頭に血がのぼった。……だが、殴ってはいない。"], ["mint", "じゃあ23時37分から、テラスで何してたの。"], ["gan", "タバコだ。2本。娘に禁煙するって約束してたからな。誰にも見られたくなかった。"], ["gm", "テラスからは、書斎の窓が見える。あの夜、ガンテツは窓の明かりを見上げていた。人影は動かなかった。もう、動けなかったのだ。"], ["gm", "朝、警察はガンテツを連れていった。通報されるはずだったアイテムの現金売買が、そのまま動機になった。"], ["gan", "……ルナ。新作でも、タンクは要るか。"], ["luna", "……うん。ずっと待ってるね、お父さん。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "crow": {"title": "バッドエンド「完璧なログ」", "kind": "bad", "scenes": [{"img": "", "lines": [["gm", "投票の結果、指されたのはクロウだった。"], ["crow", "理屈は通らない。だが、多数決には従う。"], ["gan", "お前、マクロを売ってたんだろ。レインに知られたら終わりだ。動機としては十分だ。"], ["crow", "売っていたのは事実だ。だが、レインは知らなかった。……少なくとも、俺のことは。"], ["mint", "じゃあ、なんで遺体が見つかる前にシャワーなんか浴びてたの。"], ["crow", "汗を流したかっただけだ。……と言っても、もう信じないだろうな。"], ["gm", "朝、警察はクロウを連れていった。ノートPCに残っていた販売の記録が、そのまま動機と見なされた。"], ["gm", "パトカーの中で、クロウは保存しておいた戦闘ログを頭の中で読み返していた。2.50秒、2.50秒、2.50秒。そして購入者リストの「hikari_tsuki」。"], ["crow", "……そうか。俺が売ったもので、アリバイを作ったのか。"], ["gm", "気づいたときには、山道はもう、ずっと下まで続いていた。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "none": {"title": "バッドエンド「迷宮入り」", "kind": "bad", "scenes": [{"img": "img/end_bad.jpg", "lines": [["gm", "票は割れたまま、誰も犯人とされなかった。"], ["gm", "朝、警察が来た。全員が話を聞かれ、全員が帰された。決め手は、何も見つからなかった。"], ["mint", "誰がやったのかわからないまま、サービスが終わるんだね。"], ["gan", "……このままにしちゃいけない気がするけどな。"], ["crow", "ログは残っている。いつか、誰かが読む。"], ["luna", "そうだね。……いつか、ね。"], ["gm", "12月31日、サーバーが落ちた。ルナのキャラは最後の瞬間まで、2.50秒きっかりでスキルを放っていた。それに気づく人は、もういなかった。――バッドエンド。"]]}]}},IMGP=p=>p;   // エンディング台本（読み合わせ用）：投票で指された人ごと＋決まらなかったとき
+const VERSION='2026-11-28m';
+const ENDS={"luna": {"title": "トゥルーエンド「ラストログイン」", "kind": "true", "scenes": [{"img": "img/luna_confess.jpg", "lines": [["gm", "投票の結果、指されたのはルナだった。長い沈黙のあと、ルナはスマホを伏せた。"], ["luna", "……2.5秒ごとに押す設定なら、人間っぽく見えると思ったんだ。"], ["crow", "人間は、2.50秒きっかりでは押せない。……あれを売ったのは、俺だ。"], ["gan", "クロウ、お前……。"], ["crow", "わかってる。俺も、朝になったら全部話す。"]]}, {"img": "img/read_true.jpg", "lines": [["mint", "レインはね、あなたが自分で言うのを、ずっと待ってたんだと思う。"], ["gm", "ミントは書斎の机から、レインの発表メモを取り上げた。「②ギルド内の不正について（本人から言わせる）」。その下に、小さな字の書き足しがあった。"], ["mint", "「ちゃんと言えたら、みんなで許そう。新作でも、この5人でやる」"], ["luna", "……レインさんは、私が自分で言うのを待ってたんだよね。0時に言えば、それだけでよかったのに。"], ["gan", "（タバコの箱を握りつぶして）……朝まで、ここにいよう。全員で。"]]}, {"img": "img/end_true1.jpg", "lines": [["gm", "朝、まだ雨の残る山道を、警察の車が上ってくる。"], ["luna", "……みんな、ごめんね。ゲーム、楽しかったよ。"]]}, {"img": "img/end_true2.jpg", "lines": [["gm", "12月31日、23時59分。サーバーが落ちる、その直前。"], ["mint", "……みんな、ログインしてる？"], ["crow", "今日は指揮はいらないな。最後は、ただ立ってるだけだ。"], ["gan", "タンクも、もう前に出なくていいか。"], ["gm", "ギルドホールには、4人のキャラが立っていた。ミント、ガンテツ、クロウ。そして4人目は、レインのキャラだった。遺族に頼んで、ミントが最後にログインさせたのだ。"], ["gm", "ルナのキャラは、もうそこにはいない。サーバーが落ちる瞬間、チャット欄に誰かが打った。"], ["all", "おつかれさま。"], ["gm", "――トゥルーエンド。"]]}]}, "mint": {"title": "バッドエンド「最初に見つけた人」", "kind": "bad", "scenes": [{"img": "img/read_bad.jpg", "lines": [["gm", "投票の結果、指されたのはミントだった。"], ["mint", "……私じゃない。私は、見つけただけ。"], ["gan", "でも、見つけてから悲鳴まで5分あった。その5分、何をしてた？"], ["mint", "……手紙を取り返してたの。私がレインに渡した手紙。「もう一度やり直したい」って書いたやつ。"], ["crow", "それを先に言ってくれれば、話は違ったかもしれない。"], ["mint", "言えるわけないでしょ。80万も返してないのに、やり直したいなんて。"], ["luna", "ミントさん……。（涙をぬぐいながら、そっと肩に手を置く）"]]}, {"img": "img/end_mint.jpg", "lines": [["gm", "朝、警察はミントを連れていった。借用書と、隠していた手紙。疑う材料はそろっていた。"], ["gm", "パトカーの後部座席で、ミントは思い出していた。23時22分、ボイスで叫んだ自分の声。"], ["mint", "「ルナ、避けて！」……あのとき、返事、なかったよね。"], ["gm", "その言葉を聞いた人は、もう誰もいなかった。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "gan": {"title": "バッドエンド「お父さんの罪」", "kind": "bad", "scenes": [{"img": "img/read_bad.jpg", "lines": [["gm", "投票の結果、指されたのはガンテツだった。"], ["gan", "……そうか。俺か。"], ["crow", "22時40分、書斎で怒鳴っていたのはあなただ。ミントが廊下で聞いている。"], ["gan", "ゲームのアイテムを現金で売ってたこと……RMTのことは認める。子どもの学費が要った。通報すると言われて、頭に血がのぼった。……だが、殴ってはいない。"], ["mint", "じゃあ23時37分から、テラスで何してたの。"], ["gan", "タバコだ。2本。娘に禁煙するって約束してたからな。誰にも見られたくなかった。"], ["gm", "テラスからは、書斎の窓が見える。あの夜、ガンテツは窓の明かりを見上げていた。人影は動かなかった。もう、動けなかったのだ。"]]}, {"img": "img/end_gan.jpg", "lines": [["gm", "朝、警察はガンテツを連れていった。通報されるはずだったアイテムの現金売買が、そのまま動機になった。"], ["gan", "……ルナ。新作でも、タンクは要るか。"], ["luna", "……うん。ずっと待ってるね、お父さん。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "crow": {"title": "バッドエンド「完璧なログ」", "kind": "bad", "scenes": [{"img": "img/read_bad.jpg", "lines": [["gm", "投票の結果、指されたのはクロウだった。"], ["crow", "理屈は通らない。だが、多数決には従う。"], ["gan", "お前、マクロを売ってたんだろ。レインに知られたら終わりだ。動機としては十分だ。"], ["crow", "売っていたのは事実だ。だが、レインは知らなかった。……少なくとも、俺のことは。"], ["mint", "じゃあ、なんで遺体が見つかる前にシャワーなんか浴びてたの。"], ["crow", "汗を流したかっただけだ。……と言っても、もう信じないだろうな。"]]}, {"img": "img/end_crow.jpg", "lines": [["gm", "朝、警察はクロウを連れていった。ノートPCに残っていた販売の記録が、そのまま動機と見なされた。"], ["gm", "パトカーの中で、クロウは保存しておいた戦闘ログを頭の中で読み返していた。2.50秒、2.50秒、2.50秒。そして購入者リストの「hikari_tsuki」。"], ["crow", "……そうか。俺が売ったもので、アリバイを作ったのか。"], ["gm", "気づいたときには、山道はもう、ずっと下まで続いていた。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "none": {"title": "バッドエンド「迷宮入り」", "kind": "bad", "scenes": [{"img": "img/end_none.jpg", "lines": [["gm", "票は割れたまま。誰も犯人とされなかった。"], ["gm", "朝、警察が来た。全員が話を聞かれ、全員が帰された。決め手は、何も見つからなかった。"], ["mint", "誰がやったのかわからないまま、サービスが終わるんだね。"], ["gan", "……このままにしちゃいけない気がするけどな。"], ["crow", "ログは残っている。いつか、誰かが読む。"], ["luna", "そうだね。……いつか、ね。"], ["gm", "12月31日、サーバーが落ちた。ルナのキャラは最後の瞬間まで、2.50秒きっかりでスキルを放っていた。それに気づく人は、もういなかった。――バッドエンド。"]]}]}, "eye": "img/end_title.jpg"},IMGP=p=>p;   // エンディング台本（読み合わせ用）：投票で指された人ごと＋決まらなかったとき
 const DEEP_FROM=4,VOTE=7,LKEY='lastlogin-board-v2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const pOf=id=>P.find(p=>p.id===id);
 const cOf=id=>C.find(c=>c.id===id);
 const hhmm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-const freshState=()=>({round:'r'+Date.now().toString(36),phase:0,left:PH[0].m*60,endAt:0,run:false,lunaDeep:false,showVotes:false,truth:false,vr:0,vcands:null,vfix:null,vhist:[]});
+const freshState=()=>({round:'r'+Date.now().toString(36),phase:0,left:PH[0].m*60,endAt:0,run:false,lunaDeep:false,showVotes:false,truth:false,vfix:null,rl:0});
 
 /* ---- connection: shared db when available, this browser alone otherwise ---- */
 let db=null,me='local',isGM=true,canWrite=true,mode='local';
@@ -505,7 +541,7 @@ function replay(){
     if(m.type==='draw'){
       const ph=PH[m.phase];if(!ph||!ph.inv||p.room===m.room)continue;
       const u=(g.used[p.id]=g.used[p.id]||{});if((u[m.phase]||0)>=ph.inv)continue;
-      const c=g.deck(m.room,m.phase).open[0];if(!c)continue;
+      const op=g.deck(m.room,m.phase).open,c=m.card?op.find(x=>x.id===m.card):op[0];   // 選んだカード（古い記録は上から）if(!c)continue;
       g.hold[c.id]=p.id;u[m.phase]=(u[m.phase]||0)+1;
       const rm=R.find(r=>r.id===m.room);
       g.log.push([m.at,p.n+'が'+rm.n+'を調査（'+c.no+'）',m._id]);continue}
@@ -513,8 +549,7 @@ function replay(){
     if(m.type==='reveal'&&!g.pub.includes(c.id)){g.pub.push(c.id);g.log.push([m.at,p.n+'が「'+c.n+'」を公開',m._id])}
     if(m.type==='give'&&pOf(m.to)){g.hold[c.id]=m.to;g.log.push([m.at,p.n+'が'+c.no+'を'+pOf(m.to).n+'に渡した',m._id])}
   }
-  const vr=ST.vr||0,vc=ST.vcands;
-  for(const m of ms)if(m.type==='vote'&&(m.vr||0)===vr&&pOf(m.p)&&pOf(m.target)&&(!vc||vc.includes(m.target))&&(!g.seat[m.p]||g.seat[m.p]===m.uid))g.votes[m.p]=m.target;
+  for(const m of ms)if(m.type==='vote'&&pOf(m.p)&&pOf(m.target)&&(!g.seat[m.p]||g.seat[m.p]===m.uid))g.votes[m.p]=m.target;
   if(ST.showVotes&&ST.vfix)g.votes=Object.assign({},ST.vfix);   // 締め切ったあとの票は数えない
   g.last=ms.filter(m=>m.type!=='seat'&&m.type!=='vote').pop();
   g.log.reverse();
@@ -540,7 +575,7 @@ function draw(rid){
   if(p.room===rid){toast(p.n+'は自分の部屋を調査できない');return}
   if(invLeft(a)<=0){toast(p.n+'の調査回数はもう残っていない');return}
   if(!G.deck(rid,ST.phase).open.length){toast(room.n+'にはこれ以上何もない');return}
-  send({type:'draw',p:a,room:rid});toast(p.n+'が'+room.n+'を調査した');
+  openPick(rid);
 }
 
 function renderSteps(){
@@ -558,7 +593,7 @@ function renderHead(){
 }
 function renderMap(){
   const ph=PH[ST.phase],a=actor(),p=a&&pOf(a);
-  $('mapHint').textContent=gmView?'調査はプレイヤーがそれぞれの画面でする。GMは残りの枚数を見守るだけ。':!ph.inv?'今は「'+ph.n+'」。調査は第1調査と第2調査のときだけ。':p?(p.n+'の調査：あと'+invLeft(a)+'回。部屋を押すとカードを1枚引く。'):'席を選ぶと調査できる。';
+  $('mapHint').textContent=gmView?'調査はプレイヤーがそれぞれの画面でする。GMは残りの枚数を見守るだけ。':!ph.inv?'今は「'+ph.n+'」。調査は第1調査と第2調査のときだけ。':p?(p.n+'の調査：あと'+invLeft(a)+'回。部屋を押して、引くカードを選ぶ。'):'席を選ぶと調査できる。';
   const tile=r=>{
     const d=G.deck(r.id,ST.phase),own=P.find(x=>x.room===r.id);
     const pips=d.n.map(()=>'<i class="pip"></i>').join('')+d.d.map(()=>'<i class="pip '+(ST.phase>=DEEP_FROM?'deep':'lock')+'"></i>').join('');
@@ -607,35 +642,50 @@ function renderBoard(){
     others.map(c=>{const o=pOf(G.hold[c.id]);return '<div class="card" style="--c:'+o.c+'"><div class="t">非公開カード<span>'+esc(c.no)+' ・ '+esc(o.n)+'が持っている</span></div><p class="face">中身は持ち主にしか見えない。</p></div>'}).join('');
 }
 const tally=v=>{const cnt={};Object.values(v).forEach(t=>cnt[t]=(cnt[t]||0)+1);const mx=Math.max(0,...Object.values(cnt));return{cnt,mx,top:P.map(p=>p.id).filter(k=>cnt[k]===mx)}};
-const vLabel=i=>i?'決選投票'+(i>1?'（'+i+'回目）':''):'最初の投票';
+const NAMEOF=w=>{const p=pOf(w);return p?p.n:w==='all'?'全員':'GM'};
+function endSteps(E,nm){const st=[{eye:1,img:E.scenes[0]&&E.scenes[0].img}];
+  E.scenes.forEach(sc=>(sc.lines||(sc.text||[]).map(t=>['gm',t.split('{name}').join(nm)])).forEach(l=>st.push({img:sc.img,w:l[0],t:l[1]})));
+  st.push({fin:1,img:(E.scenes[E.scenes.length-1]||{}).img});return st}
+const preImg={};let endLast=0,wasTruth=false;
+function renderEnding(E,top){
+  const box=$('endingBox');box.hidden=!E;if(!E)return true;
+  const st=endSteps(E,top.length===1?pOf(top[0]).n:'疑われた人'),last=st.length-1,i=Math.max(0,Math.min(ST.rl||0,last)),cur=st[i];endLast=last;
+  const mine=gmView||cast()?null:mySeat(),isMine=x=>!!(mine&&x&&x.w&&(x.w===mine||x.w==='all'));
+  const bgOf=x=>x?(x.eye&&ENDS.eye?ENDS.eye:x.img):'';
+  [st[i+1],st[i+2]].forEach(x=>{const u=bgOf(x);if(u&&!preImg[u]){preImg[u]=new Image();preImg[u].src=IMGP(u)}});
+  const p=cur.w&&pOf(cur.w);
+  const say=cur.eye?'<div class="etitle"><small>ENDING</small>'+esc(E.title)+'</div>'
+    :cur.fin?'<div class="say fin"><p>―― おわり ――</p></div>'
+    :'<div class="say'+(cur.w==='gm'?' gm':'')+(isMine(cur)?' mine':'')+'" style="--c:'+(p?p.c:'var(--rare)')+'">'+(cur.w==='gm'?'':'<b>'+esc(NAMEOF(cur.w))+(isMine(cur)?'<em>あなたの番</em>':'')+'</b>')+'<p>'+esc(cur.t)+'</p></div>';
+  const prog=cur.eye?'はじまり':cur.fin?'おわり':i+' / '+(last-1);
+  const ctl=gmUI()?'<div class="rctl"><button data-rl="first"'+(i?'':' disabled')+'>最初へ</button><button data-rl="prev"'+(i?'':' disabled')+'>◀ 戻る</button><span class="prog">'+prog+'</span><button data-rl="next" class="pri"'+(i<last?'':' disabled')+'>次へ ▶</button></div><p class="rhint">'+(cur.eye?'「次へ」（→キー）で1行ずつ全員の画面が進む。地の文はGMが読む。':cur.fin?'エンディングはここまで。下の「真相」を読み上げて解説する。':cur.w==='gm'?'GMが読む。':NAMEOF(cur.w)+'の人が読む。')+'</p>'
+    :'<div class="rctl"><span class="prog">'+prog+'</span></div><p class="rhint">'+(cur.fin?'下に真相の解説が出た。':isMine(st[i+1])?'次はあなたのセリフ。':cast()?'':'GMが1行ずつ進める。自分のセリフが出たら声に出して読む。')+'</p>';
+  const op=box.querySelector('details');const keep=op&&op.open;
+  box.innerHTML='<h3>'+esc(E.title)+'</h3><div class="stage"><img src="'+IMGP(bgOf(cur))+'" alt="">'+say+'</div>'+ctl+
+    '<details'+(keep?' open':'')+'><summary>台本をまとめて見る</summary><ol class="script">'+st.map((x,k)=>x.w?'<li class="'+(x.w==='gm'?'gm':'')+(isMine(x)?' mine':'')+(k===i?' now':'')+'" style="--c:'+((pOf(x.w)||{}).c||'var(--acc)')+'"><b>'+esc(NAMEOF(x.w))+'</b><span>'+esc(x.t)+'</span></li>':'').join('')+'</ol></details>';
+  if(ST.truth&&!wasTruth&&i===0)setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'start'}),50);
+  return !!cur.fin;
+}
 function renderVotes(){
-  const a=actor(),voting=ST.phase===VOTE&&!ST.showVotes,vc=ST.vcands,vr=ST.vr||0;
-  const n=Object.keys(G.votes).length,cands=vc?P.filter(p=>vc.includes(p.id)):P;
-  const VT=tally(G.votes),tie=ST.showVotes&&VT.mx>0&&VT.top.length>1;
+  const a=actor(),voting=ST.phase===VOTE&&!ST.showVotes,cands=P;
+  const n=Object.keys(G.votes).length;
+  const VT=tally(G.votes),tie=VT.mx>0&&VT.top.length>1;
   let h;
-  if(ST.showVotes)h=(vr?vLabel(vr)+'を':'投票を')+'締め切った。'+(tie?(ST.truth?'1位が並んだまま。':gmView?'1位が並んだ。「決選投票を始める」で、並んだ人だけでもう一度投票できる。':'1位が並んだ。GMが決選投票を始めるのを待つ。'):'');
+  if(ST.showVotes)h='投票を締め切った。'+(VT.mx===0?'':tie?'1位が同じ票数で並んだので、誰も犯人とされない（迷宮入り）。':pOf(VT.top[0]).n+'が犯人とされた。');
   else if(ST.phase!==VOTE)h='投票は「投票」の段階で開く。';
-  else h=(vr?vLabel(vr)+'：'+cands.map(p=>p.n).join('・')+'の中から選ぶ。':'')+(gmView?'GMは投票しない。プレイヤーがそれぞれの画面で投票する。':a?'犯人だと思う人を1人選ぶ。GMが結果を出すまで変えられる。':(cast()?'':'席に座ると投票できる。'));
+  else h=gmView?'GMは投票しない。プレイヤーがそれぞれの画面で投票する。':a?'犯人だと思う人を1人選ぶ。GMが結果を出すまで変えられる。1位が並ぶと迷宮入り。':(cast()?'':'席に座ると投票できる。');
   $('voteHint').textContent=h+'（投票済み '+n+'/4）';
   $('vbtn').innerHTML=voting&&a&&!gmView?cands.map(p=>'<button data-vote="'+p.id+'" class="'+(G.votes[a]===p.id?'on':'')+'">'+esc(p.n)+'</button>').join(''):'';
-  const hist=(ST.vhist||[]).map((r,i)=>{const t=tally(r.v);return '<p class="vround">'+vLabel(i)+'：'+(r.c?P.filter(p=>r.c.includes(p.id)):P).map(p=>esc(p.n)+' '+(t.cnt[p.id]||0)+'票').join('・')+'</p>'}).join('');
-  if(ST.showVotes){const mx=Math.max(1,VT.mx);
-    $('vres').innerHTML=hist+(vr?'<p class="vround"><b>'+vLabel(vr)+'</b></p>':'')+cands.map(p=>'<div class="vrow" style="--c:'+p.c+'"><span>'+esc(p.n)+'</span><span class="vb"><i style="width:'+((VT.cnt[p.id]||0)/mx*100)+'%"></i></span><b>'+(VT.cnt[p.id]||0)+'</b></div>').join('');
-  }else $('vres').innerHTML=hist;
-  $('runoff').hidden=!(tie&&!ST.truth);
-  if(tie&&!ST.truth)$('runoff').textContent='決選投票を始める（'+VT.top.map(k=>pOf(k).n).join('・')+'）';
-  $('showVotes').disabled=ST.showVotes;$('truthBtn').disabled=ST.truth;
-  if(!ST.truth){$('truth').innerHTML='';$('endingBox').hidden=true;return}
-  const cnt={};Object.values(G.votes).forEach(t=>cnt[t]=(cnt[t]||0)+1);
-  const mx=Math.max(0,...Object.values(cnt)),top=Object.keys(cnt).filter(k=>cnt[k]===mx);
+  if(ST.showVotes){const mx=Math.max(1,VT.mx);$('vres').innerHTML=cands.map(p=>'<div class="vrow" style="--c:'+p.c+'"><span>'+esc(p.n)+'</span><span class="vb"><i style="width:'+((VT.cnt[p.id]||0)/mx*100)+'%"></i></span><b>'+(VT.cnt[p.id]||0)+'</b></div>').join('')}else $('vres').innerHTML='';
+  $('showVotes').disabled=ST.showVotes;$('truthBtn').disabled=ST.truth;$('truthBtn').textContent=ST.truth?'エンディング中':'エンディングを始める';
+  if(!ST.truth){$('truth').innerHTML='';$('truth').hidden=false;$('endingBox').hidden=true;wasTruth=false;return}
+  const cnt=VT.cnt,mx=VT.mx,top=VT.top;
   const hit=mx>0&&top.length===1&&top[0]==='luna';
-  const E=ENDS&&ST.truth&&mx>0?ENDS[top.length===1?top[0]:'none']:null;$('endingBox').hidden=!E;
-  if(E){const nm=top.length===1?pOf(top[0]).n:'疑われた人';
-    const mine=gmView||cast()?null:mySeat();
-    const line=([w,t])=>{const p=pOf(w);return '<li class="'+(w==='gm'?'gm':'')+(mine&&(w===mine||w==='all')?' mine':'')+'" style="--c:'+(p?p.c:'var(--acc)')+'"><b>'+esc(p?p.n:w==='all'?'全員':'GM')+'</b><span>'+esc(t)+'</span></li>'};
-    $('endingBox').innerHTML='<h3>'+esc(E.title)+'</h3>'+(E.scenes.some(sc=>sc.lines)?'<p class="rd">読み合わせ：GMが地の文を読み、それぞれ自分のキャラのセリフを読む。「全員」はみんなで。'+(mine?'あなたのセリフには色がついている。':'')+'</p>':'')+'<div class="scenes">'+E.scenes.map(sc=>'<figure'+(sc.lines?' class="read"':'')+'>'+(sc.img?'<img src="'+IMGP(sc.img)+'" alt="" loading="lazy">':'')+'<figcaption>'+(sc.lines?'<ol class="script">'+sc.lines.map(line).join('')+'</ol>':(sc.text||[]).map(t=>'<p>'+esc(t.split('{name}').join(nm))+'</p>').join(''))+'</figcaption></figure>').join('')+'</div>'}
-  $('truth').innerHTML='<div class="truth"><img class="tp" src="img/luna_panic.jpg" alt="ルナ"><h3>犯人はルナ</h3><p>'+(mx===0?'投票はまだ入っていない。':hit?'投票は真犯人を指した。トゥルーエンド。':top.length>1?'票が割れたまま決まらなかった。バッドエンド。':'投票は真犯人を外した。バッドエンド。')+'</p>'+
+  const E=ENDS&&mx>0?(ENDS[top.length===1?top[0]:'none']):null;
+  const done=renderEnding(E,top);wasTruth=true;
+  $('truth').innerHTML='<div class="truth"><img class="tp" src="img/luna_panic.jpg" alt="ルナ"><h3>犯人はルナ</h3><p>'+(mx===0?'投票はまだ入っていない。':hit?'投票は真犯人を指した。トゥルーエンド。':top.length>1?'1位が並び、誰も犯人とされなかった。迷宮入り。':'投票は真犯人を外した。バッドエンド。')+'</p>'+
     '<ol><li>スマートウォッチで死亡時刻は23:22、レイドの最中。</li><li>その時間に声の記録がないのはルナだけ。</li><li>2.50秒きっかりの攻撃と、7分ごとの「ok」は自動操作マクロ。</li><li>21:00の写真でネイルは10本そろっていた。チップはそのあと書斎に落ちた。</li><li>動機は0時に大会の不正を暴かれること。</li></ol><div style="clear:both"></div></div>';
+  $('truth').hidden=!(gmView||done);
 }
 function renderLog(){
   $('log').innerHTML=G.log.length?G.log.map(l=>'<li><time>'+esc(hhmm(l[0]))+'</time><span>'+esc(l[1])+'</span></li>').join(''):'<li><time>--:--</time><span>まだ記録はない。</span></li>';
@@ -669,7 +719,7 @@ document.addEventListener('click',e=>{
   const a=actor();
   if(b.dataset.rev&&a&&!gmView){send({type:'reveal',p:a,card:b.dataset.rev});return}
   if(b.dataset.give&&a&&!gmView){send({type:'give',p:a,card:b.dataset.give,to:b.dataset.to});toast(pOf(b.dataset.to).n+'に渡した');return}
-  if(b.dataset.vote&&a&&!gmView){if(ST.showVotes||ST.phase!==VOTE){toast('投票は締め切られている');return}send({type:'vote',p:a,target:b.dataset.vote,vr:ST.vr||0});toast(pOf(b.dataset.vote).n+'に投票した');return}
+  if(b.dataset.vote&&a&&!gmView){if(ST.showVotes||ST.phase!==VOTE){toast('投票は締め切られている');return}send({type:'vote',p:a,target:b.dataset.vote});toast(pOf(b.dataset.vote).n+'に投票した');return}
 });
 let onYes=null;
 function ask(title,text,img,color,yes){$('seatQ').textContent=title;$('seatT').textContent=text;
@@ -701,7 +751,7 @@ $('updBtn').onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',D
 checkVersion();const vt=setInterval(checkVersion,120000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
 /* ---- 資料：共通情報は全員、ハンドアウトは本人とGMだけ ---- */
-const DOC_COMMON="<h3>ルールとタイムテーブル<\/h3><p>調査を2回、議論を2回やってから投票する。合計約180分。<\/p><h4>ルール<\/h4><ul><li>犯人以外も嘘をついていい。ただし「自分は犯人じゃない」という嘘がつけるのは犯人だけ。<\/li><li>調査では、場所を1つ選んでその場所のカードを1枚引く。どれが出るかはGMがカード番号順に渡す。<\/li><li>自分の部屋は調査できない。<\/li><li>引いたカードは自分だけが見られる。全体に公開するかどうかは自由。ただし公開するときは実物を見せる（文面を変えて語るのは禁止）。<\/li><li>議論中は他人に、カードの公開やハンドアウトの内容を聞いていい。答えるかどうかは自由。<\/li><li>投票は1人1票、自分への投票も可。最多得票者が「犯人」とされる。同数のときはその2人で決選投票。<\/li><\/ul><h4>タイムテーブル<\/h4><table><tr><th>時間<\/th><th>フェーズ<\/th><th>内容<\/th><\/tr><tr><td>0:00–0:20<\/td><td>導入<\/td><td>GMが共通情報を読む。各自ハンドアウトを黙読<\/td><\/tr><tr><td>0:20–0:35<\/td><td>自己紹介<\/td><td>1人3分。公開情報と「事件時に何をしていたか」を話す<\/td><\/tr><tr><td>0:35–1:05<\/td><td>第1調査<\/td><td>1人3回調査<\/td><\/tr><tr><td>1:05–1:40<\/td><td>第1議論<\/td><td>自由議論<\/td><\/tr><tr><td>1:40–1:50<\/td><td>休憩・イベント<\/td><td>GMがイベントカードを公開<\/td><\/tr><tr><td>1:50–2:10<\/td><td>第2調査<\/td><td>1人2回調査（ここから「深掘りカード」も引ける）<\/td><\/tr><tr><td>2:10–2:40<\/td><td>第2議論<\/td><td>最終議論<\/td><\/tr><tr><td>2:40–2:45<\/td><td>投票<\/td><td>一斉に指さす<\/td><\/tr><tr><td>2:45–3:00<\/td><td>エンディング<\/td><td>真相解説・個人目標の得点計算<\/td><\/tr><\/table><h3>共通情報<\/h3><p>11月の土曜の夜、山あいの貸別荘「ロッジ・セーブポイント」。大雨で麓への道が通行止めになり、警察が届くのは朝になる。<\/p><h4>あらすじ<\/h4><p>MMO『エターナル・クロニクル』は、8年続いたサービスが12月31日で終わる。サーバー最強と呼ばれたギルド「ノクターン」は、結成からちょうど10周年。ギルマスの「レイン」の呼びかけで、主要メンバー5人が最後のオフ会に集まった。<\/p><p>レインは「0時に大事な発表がある」と言っていた。しかしその直前、彼は書斎で後頭部を殴られて死んでいるのが見つかった。外部から侵入した形跡はない。犯人は、この中にいる。<\/p><h4>全員が知っている流れ<\/h4><table><tr><th>時刻<\/th><th>出来事<\/th><\/tr><tr><td>17:00<\/td><td>全員がロッジに到着<\/td><\/tr><tr><td>19:00<\/td><td>テラスでBBQ<\/td><\/tr><tr><td>21:00<\/td><td>書斎で「10周年記念トロフィー」を囲んで集合写真（撮影：ガンテツのカメラ）<\/td><\/tr><tr><td>22:55<\/td><td>各自の部屋に戻り、ノートPCでログイン<\/td><\/tr><tr><td>23:00<\/td><td>4人で「最後のレイド」開始。ボイスチャットをつなぎっぱなしにする。レインは「0時の準備」で不参加<\/td><\/tr><tr><td>23:12<\/td><td>レインがギルドチャットに「準備OK。0時楽しみにしてろ」と投稿<\/td><\/tr><tr><td>23:36<\/td><td>ボス撃破<\/td><\/tr><tr><td>23:45<\/td><td>レイド解散<\/td><\/tr><tr><td>23:55<\/td><td>ミントの悲鳴。全員が書斎に駆けつけ、レインの遺体を見る<\/td><\/tr><\/table><h4>ロッジの間取り<\/h4><table><tr><th>階<\/th><th>部屋<\/th><\/tr><tr><td>2階<\/td><td>書斎（現場）、ルナの部屋（書斎の隣）、ミントの部屋（廊下の端）<\/td><\/tr><tr><td>1階<\/td><td>リビング・キッチン、ガンテツの部屋、クロウの部屋、テラス（屋外）<\/td><\/tr><\/table><p>階段は1つだけで、リビングの横にある。<\/p><img src=\"img/plan.jpg\" alt=\"ロッジの間取り\"><h3>登場人物<\/h3><p>カッコ内はゲーム内のロール。プレイヤー同士はハンドルネームで呼び合う。<\/p><table><tr><th>ハンドルネーム<\/th><th>本名・年齢<\/th><th>ロール<\/th><th>ひとこと<\/th><\/tr><tr><td>レイン（被害者）<\/td><td>鷹宮 蓮・34歳<\/td><td>ギルマス<\/td><td>ギルドの創設者。面倒見がいいが、曲がったことが大嫌い。個人でも配信をしている<\/td><\/tr><tr><td>ミント<\/td><td>水野 美咲・29歳<\/td><td>ヒーラー<\/td><td>創設時からの古参。看護師。いつもレインの隣にいた。遺体の第一発見者<\/td><\/tr><tr><td>ガンテツ<\/td><td>岩城 剛・41歳<\/td><td>タンク<\/td><td>最年長の会社員。家族持ち。ギルドの「お父さん」で愛煙家<\/td><\/tr><tr><td>ルナ<\/td><td>月島 ひかり・22歳<\/td><td>アタッカー<\/td><td>大学生。フォロワー12万人のゲーム配信者。昨年の公式大会で個人優勝<\/td><\/tr><tr><td>クロウ<\/td><td>黒田 透・31歳<\/td><td>サブマス兼レイド指揮<\/td><td>フリーのプログラマ。冷静で理屈っぽい。レイドの戦闘ログを全部記録する癖がある<\/td><\/tr><\/table>";
+const DOC_COMMON="<h3>ルールとタイムテーブル<\/h3><p>調査を2回、議論を2回やってから投票する。合計約180分。<\/p><h4>ルール<\/h4><ul><li>犯人以外も嘘をついていい。ただし「自分は犯人じゃない」という嘘がつけるのは犯人だけ。<\/li><li>調査では、場所を1つ選んでその場所のカードを1枚引く。どのカードを引くかは、カード名を見て自分で選ぶ。<\/li><li>自分の部屋は調査できない。<\/li><li>引いたカードは自分だけが見られる。全体に公開するかどうかは自由。ただし公開するときは実物を見せる（文面を変えて語るのは禁止）。<\/li><li>議論中は他人に、カードの公開やハンドアウトの内容を聞いていい。答えるかどうかは自由。<\/li><li>投票は1人1票、自分への投票も可。最多得票者が「犯人」とされる。同数のときは誰も犯人とされず、迷宮入りになる。<\/li><\/ul><h4>タイムテーブル<\/h4><table><tr><th>時間<\/th><th>フェーズ<\/th><th>内容<\/th><\/tr><tr><td>0:00–0:20<\/td><td>導入<\/td><td>GMが共通情報を読む。各自ハンドアウトを黙読<\/td><\/tr><tr><td>0:20–0:35<\/td><td>自己紹介<\/td><td>1人3分。公開情報と「事件時に何をしていたか」を話す<\/td><\/tr><tr><td>0:35–1:05<\/td><td>第1調査<\/td><td>1人3回調査<\/td><\/tr><tr><td>1:05–1:40<\/td><td>第1議論<\/td><td>自由議論<\/td><\/tr><tr><td>1:40–1:50<\/td><td>休憩・イベント<\/td><td>GMがイベントカードを公開<\/td><\/tr><tr><td>1:50–2:10<\/td><td>第2調査<\/td><td>1人2回調査（ここから「深掘りカード」も引ける）<\/td><\/tr><tr><td>2:10–2:40<\/td><td>第2議論<\/td><td>最終議論<\/td><\/tr><tr><td>2:40–2:45<\/td><td>投票<\/td><td>一斉に指さす<\/td><\/tr><tr><td>2:45–3:00<\/td><td>エンディング<\/td><td>真相解説・個人目標の得点計算<\/td><\/tr><\/table><h3>共通情報<\/h3><p>11月の土曜の夜、山あいの貸別荘「ロッジ・セーブポイント」。大雨で麓への道が通行止めになり、警察が届くのは朝になる。<\/p><h4>あらすじ<\/h4><p>MMO『エターナル・クロニクル』は、8年続いたサービスが12月31日で終わる。サーバー最強と呼ばれたギルド「ノクターン」は、結成からちょうど10周年。ギルマスの「レイン」の呼びかけで、主要メンバー5人が最後のオフ会に集まった。<\/p><p>レインは「0時に大事な発表がある」と言っていた。しかしその直前、彼は書斎で後頭部を殴られて死んでいるのが見つかった。外部から侵入した形跡はない。犯人は、この中にいる。<\/p><h4>全員が知っている流れ<\/h4><table><tr><th>時刻<\/th><th>出来事<\/th><\/tr><tr><td>17:00<\/td><td>全員がロッジに到着<\/td><\/tr><tr><td>19:00<\/td><td>テラスでBBQ<\/td><\/tr><tr><td>21:00<\/td><td>書斎で「10周年記念トロフィー」を囲んで集合写真（撮影：ガンテツのカメラ）<\/td><\/tr><tr><td>22:55<\/td><td>各自の部屋に戻り、ノートPCでログイン<\/td><\/tr><tr><td>23:00<\/td><td>4人で「最後のレイド」開始。ボイスチャットをつなぎっぱなしにする。レインは「0時の準備」で不参加<\/td><\/tr><tr><td>23:12<\/td><td>レインがギルドチャットに「準備OK。0時楽しみにしてろ」と投稿<\/td><\/tr><tr><td>23:36<\/td><td>ボス撃破<\/td><\/tr><tr><td>23:45<\/td><td>レイド解散<\/td><\/tr><tr><td>23:55<\/td><td>ミントの悲鳴。全員が書斎に駆けつけ、レインの遺体を見る<\/td><\/tr><\/table><h4>ロッジの間取り<\/h4><table><tr><th>階<\/th><th>部屋<\/th><\/tr><tr><td>2階<\/td><td>書斎（現場）、ルナの部屋（書斎の隣）、ミントの部屋（廊下の端）<\/td><\/tr><tr><td>1階<\/td><td>リビング・キッチン、ガンテツの部屋、クロウの部屋、テラス（屋外）<\/td><\/tr><\/table><p>階段は1つだけで、リビングの横にある。<\/p><img src=\"img/plan.jpg\" alt=\"ロッジの間取り\"><h3>登場人物<\/h3><p>カッコ内はゲーム内のロール。プレイヤー同士はハンドルネームで呼び合う。<\/p><table><tr><th>ハンドルネーム<\/th><th>本名・年齢<\/th><th>ロール<\/th><th>ひとこと<\/th><\/tr><tr><td>レイン（被害者）<\/td><td>鷹宮 蓮・34歳<\/td><td>ギルマス<\/td><td>ギルドの創設者。面倒見がいいが、曲がったことが大嫌い。個人でも配信をしている<\/td><\/tr><tr><td>ミント<\/td><td>水野 美咲・29歳<\/td><td>ヒーラー<\/td><td>創設時からの古参。看護師。いつもレインの隣にいた。遺体の第一発見者<\/td><\/tr><tr><td>ガンテツ<\/td><td>岩城 剛・41歳<\/td><td>タンク<\/td><td>最年長の会社員。家族持ち。ギルドの「お父さん」で愛煙家<\/td><\/tr><tr><td>ルナ<\/td><td>月島 ひかり・22歳<\/td><td>アタッカー<\/td><td>大学生。フォロワー12万人のゲーム配信者。昨年の公式大会で個人優勝<\/td><\/tr><tr><td>クロウ<\/td><td>黒田 透・31歳<\/td><td>サブマス兼レイド指揮<\/td><td>フリーのプログラマ。冷静で理屈っぽい。レイドの戦闘ログを全部記録する癖がある<\/td><\/tr><\/table>";
 const DOC_HO={"mint": "+UGbiFGdvwjPyR3L84DZ09CPx4DZ0xjPkR3L8sogjTYgjbagjPagjHIjmLpgjn4gjz7gjvqgj7agj3Igjj7mmjKln/JglzIgjzYgjbIilr6hoHIgjLYmmboukLYtnD6gjz7gjLrgj7DZ0xjPyRHP+IHdvwjPkR3L8IjPkRHP+QGdvwDhBOuqBOOjCOeiCOepfeukCOOqBO+kBO+nBO+oBO+uOWeoBOegMaukCOem0e+iJauPkRHP+IHd84jc09CP+QGdvwzM+QGd84DZ09CPLK44ZG44oW65Vqo5rG446qL5vq45fy55+QGd84jc0xjPyR3L84Da09CP5K45+gGd84Da09CPZiq5uu55+gGd84jc0xjPlxmYhRHP+A3L84jYvwjm8+emoaurbeuu6S+iAWuPixjPwxjPw9CPCC44oG44TG44LK44EG44mG44EG446m65GiY51cagj7bgjT7spLrgmnogjvYgjvoporbmnLIgjjagjPZgj/ZgjPagjvrjlHagjHIjmLpgjnJtnvYimnogjvYgjTLol77jnDiPi9CPay77G+a5Ye65+IGP+AHP+wWdvwjPpx2L8IIgj/ZgjLZgjrIukLpgjT7spLrgm/YgjTogjbYgjjogjvagjXTN6MjMBC44aG44RG44VuY5pG447G44GiY514bgj7bgj7agj3ZgjLIgj/ZgjzogjXahlvagjj4gjP4gjHrgj35gjHIgjrZgjzogjnogjjYgjDJgozYgj7agjvogjzogj7bgj3qqovagjragjPpgj/bgjLIgj/ZgjPagjLYgjbagjTYgj7avnbagjTYgjvolpzYgjnJtnvYim7agjbIilr6hovagj/qgjnrgjf4gjLIgj/ZgjHZgjTagjvopoLpgjPZvkrbgpHIgjrogjXahlvagj7olmj7mmjagjbYgjrYgj3JvkvYimLpgjjaoorbmn7agjLYmmDDIwUjOzIjPpxGP+kGbvwjgAO+oVa+onieiDOOpCOOrDOOI1QjOzIjPpxGP+kGbvwjgAO+nBO+oBO+iBOuqBO+lBO+rBO+sfmeqJeugAO+nBOOhBOupBOOjCO+j8aOjBOuiCO+iBOujYaeiCO+iBO+kWmemamegAOupBOOhBOupBO+oBOuvBOeiWm+rBOuoCOeiDOegAOejBOOqBO+nBO+oBOumAmukCOejJWurBOujWaOubaugAO+jBOOjhi+qBOuiCOulPWukCOeqJe+vBOusjmOuBO+sDOegDO+gDOerCOOI4MjOzIjPpxGP+kGbvwjgAO+nBO+oBOenAaOqBOegAO+qBOurBO+iCOekBO+vBmuvvWut1eeiCOuqBOuiDO+qDOurBOugCOOpBOOhBOugAO+nBOuuHWekBOOoBOOqBOejAO+avxIgjvagjj4gjP4gjP6gjH4gjbagjfZgjfZgjHJslHIgj/Ygjragj/agjvoukT5vozYgjDagjPpgjv6jljagj3IgjHIvvbagjHZgj/bgpr4gjv6gjzIgjfagjnrgjTqgjz5gjLIgj/ZgjHZgjvYgjvagjvbrmHIgjrZgjHZgj/bgpzYgjHZgjDagjr4gjv6gjLpgjPokmvLlmPZvkjahl7agjnrgjz5gjDiMyozMy4TasxjPpx2L8IIgj/ZgjTYgjbagjvopojagjPagjrZgjLpgjDFSuG44hOZ5oWY5nG44uG44qG448O44pO448O44SO44CC44gqY5C+Y5rG44JO44kK44sO44nG44LGb5oOY6uG44GiY5qeI6gYzM6MjMTCo4wAjOzIjPpxGP+kGbvwjgAOejAOOjCO+jBOupBOegCOOhCO+rBOekBOOoBOesgWumAmOjAOejAOeg8+uqBO+iCOekBOulBOetBOOjAOugAO+nBOOhBOunBiukCOOsjWuiCOOtzmukAaurBOOhDOuhDO+sDOOrCOeiCO+iBOujWaOubaegAO+pBO+i4Sui7WurBOujamuMgADN6IjM+kGb84Tas9CPCC44fG44jG44gG44NC44ZG44xmK6JK44fG44jG44PK44CW75MG44oGK66m55MC44vG44LqL5U+L6CC44fG44XG44hir5Lmo5rG44zO44kK44sO44SK44ZS75Lmo5fG44EG444up5oG44NC44EG44fG44XG440u55KK44EK44mqb5AiL5GG44CK44MC44g0ogjTZgjDzM6AjM+kGb84Db1xjPw9CP+I2L8oJvvnIvv/prl/JnnjIvvX5ilzYoo7agjzJplPZvl7jY84Dc84DcvwjgAOOhBOuqBOOhBOupBO+oBOeiCOugCOupBO+lBOOl/iOoBOuvBOugAO+nBO+lBOOuyiukCOuhGW+h4SOM4sagjP7gjTqgjz6gjbagjfZgjjagjH5hpf4so7agjDZnm/ZqmH6vk3YhpHIgj3YilTbulPznBOuvBOugAOOoBOejBOevlWOoBOuvBO+rBO+k9WOrcaegAOupBOOhBO+qBOeiDO+qDOurCOOmBOOjQWugCOOqBOugBO+nBOOjCOepIWugAO+nBOOhBOupBO+oBOOiQWejBOOm7S+kWmOt5WuMnG44+G44NmY50mb518agjjagjP7gjTqgjz6gjDiPi9CPay77vmp5MOI6+IGP+AHP+A3L84jYvwjgAOOhBOuqBO+rBO+pBOuu6S+rKe+rBO+nBOuqBOugBOuPixjPwxjPzg2L8kIvvLrkl7ovnDijHmOtwaOi8+OiDO+sDO+nDOum8+eMPhkPzgGP", "gan": "+UGbiFGdvwjPyR3L84DZ09CPy4DZ0xjPkR3L8QYgjragjzogjnogjX6nnLpgjjagjPZgj/ZgjTYgjbagjfZgjLpgjTVTS5DZ0xjPyRHP+IHdvwjPkR3L8MjPkRHP+QGdvwziCOemBOOqleelKa+qBOuu6S+rKe+nceuPkRHP+IHd84jc09CP+gGdvwTuCeuPoRHP+gGdvwTmoaurbeuPoRHP+IHd84TZsJWY0xjPw9CP+I2L8oJvvnJqm76mnrrukvIgl7jY84Dc84DcvwjgAOOhBOuqBOOjCO+lBOugCO+iBO+nBOOhBOupBOOjCO+iBOunBi+qBO+iBOOsqi+rBOulri+oPWurBOOM0ojMyAiPi9CPCC44oG44TG44fG44EG44mG44XG44SK44U1kUay77G+a5Ye65+IGP+AHP+wWdvwjPpx2L8IIgjjbgj7olmj7mmbagjTYgj7ZgoLpgjT7spLrgmDSN1ozMyIIgjvogjvLimvagjvYslj6gpDiM0ozMy4TasxjPpx2L8IIgj/ZgjPagjvYgjragjvYgjX5il/Ygj/ZgjPagj7bgj/agjHbvlrrukLIgj/ZgjTYgjbagjTYgjTagjzYgjrogjvYgj7ImmvagjPpqn7agj7olmj7mmHIgjjagjvogjLZgjrIukvopoLIgj/ZgjPagjjLklzKnmLjkCO+sCOOkDO+vCO+pBOeuCOeqDOuhDOOIyQjOzIzkAK+NzozMy4TasxjPpx2L8IIgj/ZgjTYgjbagjPagjvolljagjPagjrZgjfagjnrgjTqgjz5gjfagj7agjragj/qgjP7gj/rgjLIgjDqilL4jlvagjn4gjTqgjz6gjfagjvYslj6gp7agjbIilr6hoDiNzozMyMJgiDDM6MjM+kGb84Tas9CPCC44EG44qG44EG44mG44XG446eY5vG44Lmo5CC44fG44jG440Ob6SCo5oG44NC44By77qG44LK44RG44WG441G44MC44aG44PK44dCo5CC44fG44MK44JK44tap5oG44NC44EG44qG44bG44UG44OGY6LaK6vG44oG44TG44fG44jG44MG44yup5MC44BC44MG44fG44SG44LiL5SK44tCa6rG44zO44kK44sO44nG44Oap54up5gADN6IjM+kGb84Tas9CPCC44LK44CG44rG44LGb5oOY6uG44GiY5qeI6vG44pO44hO44rK44CC44fG44jG44uKp5nG44pO44hO44rK44rO44/K444K44HO44uG44GiY5qeI6BC44SK44fy55ZaY5ICZ5GuZ6uG44nG44Oap54up5gADM6EjM+kGb84Db1xjPw9CP+I2L8oJvvnIvv/prl/JnnjIvvX5ilzYoo7agjzJplPZvl7jY84Dc84DcvwjgAO+nBOOjCO+jCOOgoiOqBOejAO+iCOemBOesgWumAm+qBOutWW+iBmeiCO+nBO+oBO+jCOug1eOjBOum8SelDOuqCOOjAOegAOOjCOeiCOekBOOpBO+imiukCOOoLaOvoiurBOel8WulPW+qBO+sDOOpCOOrDOegAOejJWepXa+MCC44LK44MK44VG44GiY5meY5nG44i2q5Ba65tWq5vmY5wG44MK44MK44JK44l+55rG44+S65ayL5BC44nG44N+Y5VGY6ES75PaK6CC44Jy77U1kUIy77fG44EG44mG44jG44yOa5nG44ReY6++45SK44gO44GO44kK44iK44iK44sO44uG44FaY5gO448O44yK44JK44LG44NmY50mb5yEIgjHogj/Zgj7agjvrsobarl7agjLogjnagjDZrlDiPi9CPay77vmp5MOI6+IGP+AHP+A3L84jYvwjgAOOhBOuqBO+rBO+pBOuu6S+rKe+rBO+nBOuqBOugBOuPixjPwxjPzg2L8kIvvvZilDijfWeqyWOi8+OhDOuhDO+sDOOrCOum8+uMPhkPzgGP", "luna": "+UGbiFGdvwjPyR3L84DZ09CPy4DZ0xjPkR3L8QYgjragjzogjnogjX6nnLpgjjagjPZgj/ZgjTYgjbagjPagj/bvkLpgj36gj/qgj75gj7DZ0xjPyRHP+IHdvwjPkR3L8UjPkRHP+QGdvwDhBOuqBOOjCOOsBOOuBm+qBOuu6S+rKe+pBOOqleelKauPkRHP+IHd84jc09CP+gGdvwTuCeuPoRHP+gGdvwTmoaurbeuPoRHP+IHd84TZsJWY0xjPw9CP+I2L8oJvvnJqm76mnrrukvIgl7jY84Dc84Db19CP+kGbvwjgAO+iCOugBOOjBO+kWmugZa+nBOuuHWukCO+ixWOqDm+qBOejZmep7SuNzozMyEIgj/agjvagjj4gjP7gj/5gjjagjT4gjb4gjP7gjzqgj7TasxjPpx2L8IIgjvogjragjvagjjagjPZgjvogjHogj3oqoLogjjagjPZgj/ZgjTYgjbagjPagj/bvkzYgjbIilr6hofZgjDagj/ZgjLIgjTYgjTYgjLogjbagjvZgjnogjn5upbagjvZgjvYgjTagjnogjHagjLpgjjagjPZgjvogjTYgjbagjPagjX6nnjagjDagjrrukL7olzYgjbqgj36gj/qgjHIgjnogj/Zgjr7hlzYgjHbqo7agj36gj/qgj75gj7TasxjPpx2L8IIgjvogjjYgjDIqojagj3Igj/ZgjPagjvYgjragjTYgjbagjvopoLpgjLanpvLlnbagjTYgjbagjPagjPZimLpgjj4gjP4gjP6gjH4gjzIgj/agj7agj/ZgjPagjvYgjragjHZgj/bgpLpgjPokmvLlmPZvkjahl7TasxjPpx2L8IIgjvogjjYgjDIqojagj3Igj/ZgjfZgjjagj3Lkovagj3Ygjjagj/ZgjPagj7qkmLpgj/JnnnphlvagjDDM6gTMMC44JK44fG44jG44LG44kG44LaK6nG44Oap54up5MG44XO44DO44BO44rO44kK44NO44+kGb84Db1xjPw9CP+I2L8oJvvj4gjP7gjL5gj7agjzogjPIgpTYgjDIqo7jY84Dc84Db19CP+kGbvwjgAOOhBOuqBOeiCO+iBO+jCO+rBO+iBO+nBOeoBOevQi+pBO+kBOeqBOugAO+nBOOhBOepBO+lwa+qBOOqBO+kBO+iCOOhBOupBOOjCOulPWOjBO+lDO+gDOegDO+qDOOpCOejDOurBO+hMaOrWiurBO+iJaup3WegAO+pBOOqBOugBOuPpxGP+kGbvwjgAOOs4Weq+WOqBOejAOeg8++nBO+oBOOtbeegAO+kCOegCOOlBOOjAO+pBOeuCOOpCOOnDOOIzMjOzIjgAO+nBOegCOuotaukCOeehxGUvRXdBBiMzozMy4TasxjPpx2L8IIgj/ZgjbagjjajmjbgjHrrn/5gjTrgjLpgjX6gjfrgjP4gjPqgjb4gj/ZgjTYgj36imLpgjvYimHIgjrogjvLimvagjvYslj6gp7TasxjPpx2L8IIgj/ZgjfZgjvLimvagjr5omHIgj3Ygj36imfagjX6gjfrgjP4gjPqgjb4gjj4gjP4gjfqgjbqgjLpgjz7gjPqgjX5gj36gjj4gjLIgj/ZgjPagjTrrmLpgjj6gp3Kopzovlfagjz7gjPqgjX5gj36gjj4gjTbuljaklDTMuG44aOq5CC44fG44EG44mG44RG44RCZ5SK44MOI6mG44XG44SK44zO44bO44JO44DO44YO44uG44wK44zO44qO447K44zO44jO44tK446K44kK44OO44vG44zO44kK44sO44CC444G44Oap54up5uG44jqZ6g0ogjTZgjDjM6MjM+kGb84Tas9CPCC44fG44XG44IO448O44lO44fO44mG44jG44AiK6oG44NC44tG44LK44ZG44rG44IO44DO44jO44BO44JK44LG44EG44qKo5Q2a5/qK6uG44vK44kK44eO44MC44nG445K44kK44cO44gQTM6MjM+kGb84Tas9CPCC44fG44XG44rG44a6a5tiK6LK44ZG44h+L5BCY6VuY5qeI6SK44NC44r9GjAOOuBOOiDO+gDO+oDOegDO+qBOOqBOOlBOuhIW+NBC44RG44aa75SK44DKp57Sp5nG44VuY5qeI6CC44VuY53WL6SK445FGbQ9Gd1FEIzEjOzIjPpxGP+kGbvwTi8+OhBOOhBOugCOupBO+oBOOgoi+qBOuhae+rBOOjCO+kBOOi8+ugAO+nBO+oBOurSaukCO+nceemGW+pBOujWaOubaegAO+qBOOqUeejDOOoDOetCOurBOeo/SejFmOIwAjO4EjPpxGP+wWd84DcvwjPi9CPay77Jy77f6a5fy55Iy77VuY5MGK6uG44cSa5T2b5+IGP+AHP+A3L8IIgj/ZgjPagjvYgjragjnogj/KjmvagjbKunLpgjbppp/agjzbvlHIgjzYgjDagjPpgjzLopbagjTYgjP6smLIgj3IgjvogjnZgjrYklHLolLogjvagjbrllvYgpLIgjbYgjDIqozYgjr7vknogjragjTYgjragj/ogjDIqoLIgjjYgjDIqovagjragjPpgj/bgjfagjbIilr6hovagjfagj7bgjLYmmDDnkWui7SOjAOugAO+nBOepdaOjBOeTElogjvYgjP7gjTqgjz6gjHIgjLzM6cTMlep5KuL5CC44fG44MK44LG44cqo5LaK6JK44LG44NG44cqo5KK44HiY5uG44h+L5NWY6rG44zO44kK44sO44BC44NmY50mb5K2Y5+AHP+A3L8IIgjvogj/ogjLYtnzYgj/Jlnrruk7agjbagjfZgjjagjXIgoH6vk3YhpDbgjzogjz6gjD5gjzYgjParm3IukHIgjrogjLYgjzKnmPjgCOut7SOihaerlaeg8S+rBOui7SugAO+iCOOhBOupBO+oBOepfeugCOOqBO+kBOuhBOOhBOOqBOOoBOupCOerDO+rCOOjBOurBO+iCOOhBOupBO+oBOusjWegAO+pBOurBOugCO+nBO+oBO+tyi+pBO+lDO+gDO+pDO+tCOejQW+vMW+rBOerDO+rCOunDOugAO+nBO+oBOOoBO+otaej4S+nBO+oBO+v9SukCOejAOeehxGUvRXdBxIgj36gj/qgj75gjzZvk34kmX5ilr6hoHIgj/agj35ilrKhl7agjfagjrJvkfKpl/Ivlzahl7agjTbuljKmmDiPi9CPay77vmp5MOI6+IGP+AHP+A3L84jYvwjgAOOoBOuu6S+rKeOjBO+nBOuqBOugBOuPixjPwxjPzg2L8kIvvrogjvYgjLbgjDitzWOicaOi8+uiDO+qDOum8++MPhkPzgGP", "crow": "=4TZsJWY09CP+IHdvwjPkR3L8IjPkRHP+QGdvwDhBOuqBOOjCOeiCOepfeOqBOOoBOehAiusjWeqyiurBOeehxGUvRXdB5DZ0xjPyRHP+IHdvwjPkR3L8MjPkRHP+QGdvwziCOemBOOqleelKa+qBOuu6S+rKe+nceuPkRHP+IHd84jc09CP+gGdvwTuCeuPoRHP+gGdvwTmoaurbeuPoRHP+IHd84TZsJWY0xjPw9CP+I2L8oJvvnJqm76mnrrukvIgl7jY84Dc84DcvwjgAOOqBO+kBO+iCOOhBOupBO+oBOekWeOqBO+nBOOhBOupBO+oBO+v9SukCOerDO+rCOunDO+qBOer4SeiDOOpCOOrDOOjBOuiDO+qDOugAOOqBO+kBO+iCOugBO+pBOehAiusjWeqyiurBOeehxGUvRXdBBiPi9CPay77G+a5Ye65+IGP+AHP+wWdvwjPpx2L8IIgj/ZgjHZgjTagjHZgjb4ppjbgj7olmj7mm7bgj7bgj/ZgjzogjH6vmzYgjr6qpvagjjTN6MjMBC44aG44IG44TG44eGI6vG440Ob6yKo5CC44fG44zG440Wr5SK448O44vO44jO443K44BC44M6b5jWp5jeK6gUDN6MjM+kGb84Tas9CPCC44fG44jG44LG44qG44PK44AiK6CK44V2L5BC44mG44PG44WCo5MG44uG44LK44sO44QO44MG44oG44TG44uG44GiY5qeI6CC44gG44KK44KG44pG44Yeq5VuL5CK44uG44fG44jG44LG44qG44RG44/GY6SK44DKp57Sp5T2L5oWY5uG44yIjOzIjgAO+nBOOhBOepBO+lwaOqBOOoBOuiCO+jBO+oBOenBOeehxGUvRXdBFIgjzYgjD6gjrrgjr6gj7agjPokmvLlm7agjr4gjv6gjDSjCOOlBOOMyozMy4TasxjPpx2L8IIgj/ZgjTYgjbagjfZgjvYgjX5ilLpgjj4gjP4gjz5gjP7npLLjp7agjj4gjP4gjP6gjH4gjnrgjTqgjz5gjHIgjjagjjZrl35vkX5ilr6ho7agjDrgj36gjj5lpbKimHIgjrogjrYgjnagjLogjTagjTYgjLIgj76jmfIjm7agjn4gjTqgjz6gjfagjvYslj6gp7agjbIilr6hoDiNzozMyMJgiDDM6MjM+kGb84Db1xjPw9CP+I2L8oJvvnIvv/prl/JnnjIvvX5ilzYoo7agjzJplPZvl7jY84Dc84DcvwjgAO+iCOejBO+pBOeo/SegAmelLWuqHiukCO+hWa+ieWumuW+qBOOiDO+gDO+oDOegDO+pBOOlam+kWm+nBO+oBOuvBOuuxaegAOOsBOOjCOemBOumuWeroiugAOOhBOuqBO+lBO+rBO+vBmunbWegAOOhBO+v9S+qBOOqBOOlBOukneeNuIjiCO+iBO+oBOejBOukCO+qDOerCOeuCOugAO+iCOugBOOjBOulZe+rBO+qBOejBOelLWurBOeehxGUvRXdB5Dc84DcvwjgAO+nBO+oBOOoBOuiCOugCOOpBOemBOOi2aOqDmOqFWukCOOoLaOvoiegAO+qBO+npaukCOug1eetCOugAO+iCOOhBOupBO+oBOenAaOqBOOoBOuiDO+qDO+kCOutBO+nBOegAOuiCOugBOOjBOOiDO+sDOupCO+qCOuoCOuhBOOhBOOqBOejAOearV3c09VayF2aphGjAO+qBOer4SurBOehAiepFWOvziugAOuhGW+h4SOMwIDh0e+rBOui4SusjWurBO+kWmOt5WugAO+iCOOhBOupBO+oBOusjWukCOejAOeehxGUvRXdBxIgj36gj/qgj75gjzZvk34kmX5ilr6ho7agjjKln36gj/qgj/rgjjqgjfagjf5gjP4gjf6gjfrgj3Ikl/LjlHIgjnogj/ogj/ZgjvYgj7agjvoukX5uk7agj75gjn6gjDrgj36gjf5gjDiPi9CPay77vmp5MOI6+IGP+AHP+A3L84jYvwjgAOOhBOuqBO+rBO+pBOuu6S+rKe+rBO+nBOuqBOugBOuPixjPwxjPzg2L8kIvv/IgpDCsUeuk7mOi8+upCOerDO+rCOum8+ONPhkPzgGP"}; // 少しだけ読みにくくしてある（ソースを開けば読める）
 const hoOf=k=>{try{return new TextDecoder().decode(Uint8Array.from(atob(DOC_HO[k].split('').reverse().join('')),ch=>ch.charCodeAt(0)))}catch(e){return ''}};
 let docTab='common';
@@ -716,6 +766,26 @@ $('docsClose').onclick=()=>{$('docs').hidden=true};
 $('docTabs').onclick=e=>{const b=e.target.closest('[data-doc]');if(!b)return;docTab=b.dataset.doc;renderDocs();$('docs').querySelector('.box').scrollTop=0};
 $('docs').addEventListener('click',e=>{if(e.target===$('docs'))$('docsClose').click()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('docs').hidden)$('docsClose').click()});
+/* ---- 調査：引くカードを自分で選ぶ ---- */
+let pickRoom=null;
+function openPick(rid){const room=R.find(r=>r.id===rid),a=actor(),p=pOf(a);pickRoom=rid;
+  const d=G.deck(rid,ST.phase),all=C.filter(c=>c.r===rid),open=ST.phase>=DEEP_FROM;
+  $('pickT').textContent=room.n+'を調べる';
+  $('pickH').textContent='引くカードを1枚選ぶ。'+p.n+'の調査はあと'+invLeft(a)+'回。';
+  $('plist').innerHTML=all.map(c=>{const deep=G.isDeep(c),h=G.hold[c.id];
+    if(h)return '<button disabled><b>'+esc(c.no)+'</b><span>'+esc(c.n)+' <small>（'+esc(pOf(h).n)+'が持っている）</small></span></button>';
+    if(deep&&!open)return '<button class="deep" disabled><b>'+esc(c.no)+'</b><span>深掘りカード <small>（第2調査から）</small></span></button>';
+    return '<button class="'+(deep?'deep':'')+'" data-pick="'+c.id+'"><b>'+esc(c.no)+'</b><span>'+esc(c.n)+(deep?' <small>（深掘り）</small>':'')+'</span></button>'}).join('');
+  $('pickCard').hidden=false;const f=$('plist').querySelector('[data-pick]');if(f)f.focus()}
+function closePick(){$('pickCard').hidden=true;pickRoom=null}
+$('plist').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b||!pickRoom)return;
+  const rid=pickRoom,a=actor(),c=cOf(b.dataset.pick),room=R.find(r=>r.id===rid);closePick();
+  if(!a||invLeft(a)<=0||!PH[ST.phase].inv){toast('今は調査できない');return}
+  if(G.hold[c.id]||!G.deck(rid,ST.phase).open.includes(c)){toast('そのカードは先に取られた');return}
+  send({type:'draw',p:a,room:rid,card:c.id});toast(pOf(a).n+'が'+room.n+'の「'+c.n+'」を調べた')};
+$('pickNo').onclick=closePick;
+$('pickCard').addEventListener('click',e=>{if(e.target===$('pickCard'))closePick()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pickCard').hidden)closePick()});
 /* ---- help ---- */
 const HELPKEY='lastlogin-help-seen';
 function openHelp(tab){$('help').hidden=false;showTab(tab||(location.hash==='#gm'?'gm':'pl'));$('helpClose').focus()}
@@ -751,10 +821,12 @@ let armed=0;
 $('reset').onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();toast('もう一度押すと最初からになる');return}
   if(mode==='local')MV=[];setState(freshState());toast('最初からにした')};
 $('showVotes').onclick=()=>{if(ST.showVotes)return;setState({showVotes:true,vfix:Object.assign({},G.votes)});toast('投票を締め切った')};
-$('runoff').onclick=()=>{const t=tally(G.votes);if(!ST.showVotes||ST.truth||t.top.length<2||t.mx===0)return;
-  setState({vhist:(ST.vhist||[]).concat([{c:ST.vcands||null,v:Object.assign({},G.votes)}]),vr:(ST.vr||0)+1,vcands:t.top,vfix:null,showVotes:false});
-  toast('決選投票を始めた：'+t.top.map(k=>pOf(k).n).join('・'))};
-$('truthBtn').onclick=()=>setState({truth:true});
+$('endingBox').addEventListener('click',e=>{const b=e.target.closest('[data-rl]');if(!b||!gmUI()||!ST.truth)return;stepEnd(b.dataset.rl)});
+function stepEnd(d){const i=ST.rl||0,j=d==='first'?0:d==='prev'?i-1:i+1;if(j<0||j>endLast||j===i)return;setState({rl:j})}
+document.addEventListener('keydown',e=>{if(!gmUI()||!ST.truth||$('endingBox').hidden||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))||document.querySelector('.modal:not([hidden])'))return;
+  if(e.key==='ArrowRight'){e.preventDefault();stepEnd('next')}else if(e.key==='ArrowLeft'){e.preventDefault();stepEnd('prev')}});
+$('truthBtn').onclick=()=>{if(!ST.truth)setState({truth:true,rl:0})};
 $('lunaDeep').onchange=e=>setState({lunaDeep:e.target.checked});
 const tick=setInterval(()=>{if(ST.run)renderTime()},500);
 
