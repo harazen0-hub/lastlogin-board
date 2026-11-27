@@ -133,6 +133,7 @@ button.step:hover:not(:disabled){border-color:transparent;border-bottom-color:va
 .truth h3{margin:0 0 6px;font-weight:800;color:var(--acc);font-size:24px}
 .truth ol{margin:6px 0 0;padding-left:1.3em}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools .hint{flex-basis:100%;margin:0}
 label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim);min-height:44px}
 label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .lobby{margin:16px 0}
@@ -208,6 +209,30 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .script li.now{outline:2px solid var(--rare);outline-offset:-2px}
 @media(max-width:700px){.ending .stage{aspect-ratio:auto}.ending .stage>img{position:static;height:auto;aspect-ratio:16/9}
  .stage .say,.stage .etitle{position:static;margin:0;border-radius:0}.stage .etitle{background:#0b0d12;padding:10px}.stage .say{min-height:5.5em}}
+.endstage{position:fixed;inset:0;z-index:30;background:#05070b;display:flex;flex-direction:column;color:#e9e4d8}
+.endstage[hidden]{display:none}
+body.esOpen{overflow:hidden}
+.es-top{display:flex;align-items:center;gap:12px;padding:8px 14px}
+.es-top h3{flex:1;margin:0;font-family:"Shippori Mincho",serif;color:#e8fbff;font-size:clamp(15px,2vw,21px)}
+.es-top .prog{color:#9aa6b4;font-variant-numeric:tabular-nums}
+.endstage button{background:#ffffff14;color:#e9e4d8;border:1px solid #ffffff40;box-shadow:none}
+.endstage button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.endstage button:disabled{opacity:.35}
+.es-main{position:relative;flex:1;min-height:0;overflow:hidden}
+.es-main>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.es-main .say{position:absolute;left:50%;transform:translateX(-50%);bottom:4%;width:min(1100px,92%);padding:16px 22px;background:#0b0d12e0;border-left:6px solid var(--c);border-radius:4px;font-size:clamp(17px,2.2vw,26px);line-height:1.7}
+.es-main .say p{margin:0}
+.es-main .say b{display:block;color:var(--c);filter:brightness(1.5);font-size:.78em;margin-bottom:2px}
+.es-main .say em{font-style:normal;margin-left:.7em;padding:1px 10px;border-radius:10px;background:var(--c);color:#fff;font-size:.85em}
+.es-main .say.gm{border-left-color:transparent;color:#d8d0bf}
+.es-main .say.mine{box-shadow:0 0 0 3px var(--c),0 0 30px var(--c)}
+.es-main .say.fin{text-align:center;border-left-color:transparent;letter-spacing:.3em}
+.es-main .etitle{position:absolute;left:0;right:0;bottom:8%;text-align:center;color:#e8fbff;font-family:"Shippori Mincho",serif;font-size:clamp(20px,3vw,36px);text-shadow:0 0 14px #000,0 0 4px #000}
+.es-ctl{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px 14px 14px}
+.es-ctl p{flex-basis:100%;margin:0;text-align:center;color:#9aa6b4;font-size:14px}
+@media(max-aspect-ratio:1/1){.es-main{display:flex;flex-direction:column;justify-content:center;gap:0}
+ .es-main>img{position:static;height:auto;aspect-ratio:16/9}
+ .es-main .say,.es-main .etitle{position:static;transform:none;width:auto;margin:0;border-radius:0}.es-main .etitle{padding:12px}}
 .script{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .script li{display:grid;grid-template-columns:5em minmax(0,1fr);gap:10px;padding:6px 10px;border-left:4px solid var(--c);font-size:16px;line-height:1.75}
 .script li b{color:var(--c);white-space:nowrap}
@@ -346,6 +371,7 @@ button.step{min-height:36px}
       <div class="tools gmonly">
         <button id="showVotes">投票結果を出す</button>
         <button id="truthBtn" class="pri">エンディングを始める</button>
+        <p class="hint" id="toolHint"></p>
       </div>
       <div id="truth"></div>
     </section>
@@ -387,13 +413,13 @@ button.step{min-height:36px}
       <h4>カード</h4>
       <ul><li>引いたカードは「手札」に出て、自分にしか見えない。</li><li>「全員に公開」で、みんなの「公開された証拠」に並ぶ。</li><li>「○○に渡す」で、他のキャラに渡せる。</li></ul>
       <h4>投票と退出</h4>
-      <ul><li>「投票」の段階で、犯人だと思う人を1人選ぶ。GMが「投票結果を出す」を押すまで変えられる。押されたら締め切り。</li><li>1位が同じ票数で並んだら、誰も犯人とされず「迷宮入り」になる。</li><li>エンディングは読み合わせ。GMが1行ずつ進めるので、自分のキャラのセリフが出たら声に出して読む（画面に「あなたの番」と出る）。</li><li>「退出」を押すと席が空く。手札は席に残るので、代わりの人が続きから遊べる。タブを閉じるだけなら席はそのまま。</li></ul>
+      <ul><li>「投票」の段階で、犯人だと思う人を1人選ぶ。GMが「投票結果を出す」を押すまで変えられる。押されたら締め切り。</li><li>1位が同じ票数で並んだら、誰も犯人とされず「迷宮入り」になる。</li><li>エンディングは読み合わせ。画面いっぱいにスチルと台本が出て、GMが1行ずつ進める。自分のキャラのセリフが出たら声に出して読む（「あなたの番」と出る）。ボードを見たいときは右上の「ボードを見る」。</li><li>「退出」を押すと席が空く。手札は席に残るので、代わりの人が続きから遊べる。タブを閉じるだけなら席はそのまま。</li></ul>
     </section>
     <section data-sec="gm">
       <h4>部屋を作る</h4>
       <ol><li>最初の画面で「新しい部屋を作ってGMになる」。GM画面（アドレスの最後が #gm）が開く。</li><li>「招待リンクをコピー」で、プレイヤーにリンクを送る。</li><li>GMは同じ端末・同じブラウザで続ける。別の端末ではGMの操作ができない。</li></ol>
       <h4>進行</h4>
-      <ul><li>上に並んだ段階名を押すとその段階へ飛ぶ。「前へ」「次へ」で1つずつ動く。</li><li>「開始」でタイマーが動く。時間は全員の画面で同じ。</li><li>イベントの段階でスマートウォッチが公開され、深掘りカードが解禁される。</li><li>「資料」でGMは4人分のハンドアウトを全部読める。プレイヤーには自分の分だけが見える。</li><li>「投票結果を出す」を押すとその時点で票が締め切られる。1位が並んだら迷宮入り。</li><li>「エンディングを始める」で、結果に合ったエンディングが全員の画面に1行ずつ出る。「次へ」か→キーで進め、GMは地の文を読む。最後まで進むと、プレイヤーにも真相の解説が出る。</li></ul>
+      <ul><li>上に並んだ段階名を押すとその段階へ飛ぶ。「前へ」「次へ」で1つずつ動く。</li><li>「開始」でタイマーが動く。時間は全員の画面で同じ。</li><li>イベントの段階でスマートウォッチが公開され、深掘りカードが解禁される。</li><li>「資料」でGMは4人分のハンドアウトを全部読める。プレイヤーには自分の分だけが見える。</li><li>「投票結果を出す」は「投票」の段階で全員が投票し終わると押せる。押すとその時点で票が締め切られる。1位が並んだら迷宮入り。</li><li>「エンディングを始める」は、投票結果を出したあと「エンディング」の段階に進むと押せる。</li><li>「エンディングを始める」で、結果に合ったエンディングが全員の画面に1行ずつ出る。画面いっぱいにスチルと台本が出る。進められるのはGMだけ（「次へ」か→キー）。GMは地の文を読む。「おわり」で「閉じて真相の解説へ」を押すと、全員の画面に真相の解説が出る。</li></ul>
       <h4>手札を見る</h4>
       <ul><li>GM画面でキャラを選ぶと、そのキャラの手札が見える。GMは真相を知っているので、代わりに調査・公開・投票はできない。</li><li>座り間違えた人がいたら、そのキャラを選んで「○○の席を空ける」。</li></ul>
       <h4>画面共有</h4>
@@ -439,6 +465,7 @@ button.step{min-height:36px}
     <div class="row"><button id="pickNo">やめる</button></div>
   </div>
 </div>
+<div class="endstage" id="endStage" hidden role="dialog" aria-modal="true" aria-label="エンディングの読み合わせ"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -481,7 +508,7 @@ const C=[
  {id:'v2',r:'living',no:'リビング2',n:'浴室の脱衣所',t:'クロウの服。給湯器の表示では、お湯が使われたのは23:46〜23:57。'},
  {id:'t1',img:'img/ash.jpg',r:'terrace',no:'テラス1',n:'灰皿',t:'吸い殻が3本。うち2本はガンテツの銘柄で、まだ新しい。残る1本は雨に湿って古く、BBQのときのものらしい。ここからは2階の書斎の窓が見上げられる。'}];
 const PH=[{n:'導入',m:20},{n:'自己紹介',m:15},{n:'第1調査',m:30,inv:3},{n:'第1議論',m:35},{n:'イベント',m:10},{n:'第2調査',m:20,inv:2},{n:'第2議論',m:30},{n:'投票',m:5},{n:'エンディング',m:15}];
-const VERSION='2026-11-28n';
+const VERSION='2026-11-28p';
 const ENDS={"luna": {"title": "トゥルーエンド「ラストログイン」", "kind": "true", "scenes": [{"img": "img/luna_confess.jpg", "lines": [["gm", "投票の結果、指されたのはルナだった。長い沈黙のあと、ルナはスマホを伏せた。"], ["luna", "……2.5秒ごとに押す設定なら、人間っぽく見えると思ったんだ。"], ["crow", "人間は、2.50秒きっかりでは押せない。……あれを売ったのは、俺だ。"], ["gan", "クロウ、お前……。"], ["crow", "わかってる。俺も、朝になったら全部話す。"]]}, {"img": "img/read_true.jpg", "lines": [["mint", "レインはね、あなたが自分で言うのを、ずっと待ってたんだと思う。"], ["gm", "ミントは書斎の机から、レインの発表メモを取り上げた。「②ギルド内の不正について（本人から言わせる）」。その下に、小さな字の書き足しがあった。"], ["mint", "「ちゃんと言えたら、みんなで許そう。新作でも、この5人でやる」"], ["luna", "……レインさんは、私が自分で言うのを待ってたんだよね。0時に言えば、それだけでよかったのに。"], ["gan", "（タバコの箱を握りつぶして）……朝まで、ここにいよう。全員で。"]]}, {"img": "img/end_true1.jpg", "lines": [["gm", "朝、まだ雨の残る山道を、警察の車が上ってくる。"], ["luna", "……みんな、ごめんね。ゲーム、楽しかったよ。"]]}, {"img": "img/end_true2.jpg", "lines": [["gm", "12月31日、23時59分。サーバーが落ちる、その直前。"], ["mint", "……みんな、ログインしてる？"], ["crow", "今日は指揮はいらないな。最後は、ただ立ってるだけだ。"], ["gan", "タンクも、もう前に出なくていいか。"], ["gm", "ギルドホールには、4人のキャラが立っていた。ミント、ガンテツ、クロウ。そして4人目は、レインのキャラだった。遺族に頼んで、ミントが最後にログインさせたのだ。"], ["gm", "ルナのキャラは、もうそこにはいない。サーバーが落ちる瞬間、チャット欄に誰かが打った。"], ["all", "おつかれさま。"], ["gm", "――トゥルーエンド。"]]}]}, "mint": {"title": "バッドエンド「最初に見つけた人」", "kind": "bad", "scenes": [{"img": "img/read_bad.jpg", "lines": [["gm", "投票の結果、指されたのはミントだった。"], ["mint", "……私じゃない。私は、見つけただけ。"], ["gan", "でも、見つけてから悲鳴まで5分あった。その5分、何をしてた？"], ["mint", "……手紙を取り返してたの。私がレインに渡した手紙。「もう一度やり直したい」って書いたやつ。"], ["crow", "それを先に言ってくれれば、話は違ったかもしれない。"], ["mint", "言えるわけないでしょ。80万も返してないのに、やり直したいなんて。"], ["luna", "ミントさん……。（涙をぬぐいながら、そっと肩に手を置く）"]]}, {"img": "img/end_mint.jpg", "lines": [["gm", "朝、警察はミントを連れていった。借用書と、隠していた手紙。疑う材料はそろっていた。"], ["gm", "パトカーの後部座席で、ミントは思い出していた。23時22分、ボイスで叫んだ自分の声。"], ["mint", "「ルナ、避けて！」……あのとき、返事、なかったよね。"], ["gm", "その言葉を聞いた人は、もう誰もいなかった。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "gan": {"title": "バッドエンド「お父さんの罪」", "kind": "bad", "scenes": [{"img": "img/read_bad.jpg", "lines": [["gm", "投票の結果、指されたのはガンテツだった。"], ["gan", "……そうか。俺か。"], ["crow", "22時40分、書斎で怒鳴っていたのはあなただ。ミントが廊下で聞いている。"], ["gan", "ゲームのアイテムを現金で売ってたこと……RMTのことは認める。子どもの学費が要った。通報すると言われて、頭に血がのぼった。……だが、殴ってはいない。"], ["mint", "じゃあ23時37分から、テラスで何してたの。"], ["gan", "タバコだ。2本。娘に禁煙するって約束してたからな。誰にも見られたくなかった。"], ["gm", "テラスからは、書斎の窓が見える。あの夜、ガンテツは窓の明かりを見上げていた。人影は動かなかった。もう、動けなかったのだ。"]]}, {"img": "img/end_gan.jpg", "lines": [["gm", "朝、警察はガンテツを連れていった。通報されるはずだったアイテムの現金売買が、そのまま動機になった。"], ["gan", "……ルナ。新作でも、タンクは要るか。"], ["luna", "……うん。ずっと待ってるね、お父さん。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "crow": {"title": "バッドエンド「完璧なログ」", "kind": "bad", "scenes": [{"img": "img/read_bad.jpg", "lines": [["gm", "投票の結果、指されたのはクロウだった。"], ["crow", "理屈は通らない。だが、多数決には従う。"], ["gan", "お前、マクロを売ってたんだろ。レインに知られたら終わりだ。動機としては十分だ。"], ["crow", "売っていたのは事実だ。だが、レインは知らなかった。……少なくとも、俺のことは。"], ["mint", "じゃあ、なんで遺体が見つかる前にシャワーなんか浴びてたの。"], ["crow", "汗を流したかっただけだ。……と言っても、もう信じないだろうな。"]]}, {"img": "img/end_crow.jpg", "lines": [["gm", "朝、警察はクロウを連れていった。ノートPCに残っていた販売の記録が、そのまま動機と見なされた。"], ["gm", "パトカーの中で、クロウは保存しておいた戦闘ログを頭の中で読み返していた。2.50秒、2.50秒、2.50秒。そして購入者リストの「hikari_tsuki」。"], ["crow", "……そうか。俺が売ったもので、アリバイを作ったのか。"], ["gm", "気づいたときには、山道はもう、ずっと下まで続いていた。"]]}, {"img": "img/end_bad.jpg", "lines": [["gm", "それから、ひと月。"], ["luna", "みんな、今日も来てくれてありがとう。……ギルドの仲間を、2人も失っちゃって。でも私、配信は続けるね。"], ["gm", "「仲間を失った悲劇のヒロイン」の配信は、見る人が増え続けた。"], ["gm", "配信を切ったあと、ルナは1人でつぶやいた。"], ["luna", "……2.50秒、か。次は、もう少しずらそう。"], ["gm", "彼女の画面の中では、今日もキャラがスキルを放っている。――バッドエンド。"]]}]}, "none": {"title": "バッドエンド「迷宮入り」", "kind": "bad", "scenes": [{"img": "img/end_none.jpg", "lines": [["gm", "票は割れたまま。誰も犯人とされなかった。"], ["gm", "朝、警察が来た。全員が話を聞かれ、全員が帰された。決め手は、何も見つからなかった。"], ["mint", "誰がやったのかわからないまま、サービスが終わるんだね。"], ["gan", "……このままにしちゃいけない気がするけどな。"], ["crow", "ログは残っている。いつか、誰かが読む。"], ["luna", "そうだね。……いつか、ね。"], ["gm", "12月31日、サーバーが落ちた。ルナのキャラは最後の瞬間まで、2.50秒きっかりでスキルを放っていた。それに気づく人は、もういなかった。――バッドエンド。"]]}]}, "eye": "img/end_title.jpg"},IMGP=p=>p;   // エンディング台本（読み合わせ用）：投票で指された人ごと＋決まらなかったとき
 const DEEP_FROM=4,VOTE=7,LKEY='lastlogin-board-v2';
 const $=id=>document.getElementById(id);
@@ -489,7 +516,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const pOf=id=>P.find(p=>p.id===id);
 const cOf=id=>C.find(c=>c.id===id);
 const hhmm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-const freshState=()=>({round:'r'+Date.now().toString(36),phase:0,left:PH[0].m*60,endAt:0,run:false,lunaDeep:false,showVotes:false,truth:false,vfix:null,rl:0});
+const freshState=()=>({round:'r'+Date.now().toString(36),phase:0,left:PH[0].m*60,endAt:0,run:false,lunaDeep:false,showVotes:false,truth:false,vfix:null,rl:0,rdone:false});
 
 /* ---- connection: shared db when available, this browser alone otherwise ---- */
 let db=null,me='local',isGM=true,canWrite=true,mode='local';
@@ -647,25 +674,36 @@ function endSteps(E,nm){const st=[{eye:1,img:E.scenes[0]&&E.scenes[0].img}];
   E.scenes.forEach(sc=>(sc.lines||(sc.text||[]).map(t=>['gm',t.split('{name}').join(nm)])).forEach(l=>st.push({img:sc.img,w:l[0],t:l[1]})));
   st.push({fin:1,img:(E.scenes[E.scenes.length-1]||{}).img});return st}
 const preImg={};let endLast=0,wasTruth=false;
+let endHide=false;   // この端末だけ、全画面の読み合わせを一時的に閉じる
 function renderEnding(E,top){
-  const box=$('endingBox');box.hidden=!E;if(!E)return true;
+  const box=$('endingBox'),ov=$('endStage');box.hidden=!E;
+  if(!E){ov.hidden=true;document.body.classList.remove('esOpen');return true}
   const st=endSteps(E,top.length===1?pOf(top[0]).n:'疑われた人'),last=st.length-1,i=Math.max(0,Math.min(ST.rl||0,last)),cur=st[i];endLast=last;
   const mine=gmView||cast()?null:mySeat(),isMine=x=>!!(mine&&x&&x.w&&(x.w===mine||x.w==='all'));
   const bgOf=x=>x?(x.eye&&ENDS.eye?ENDS.eye:x.img):'';
   [st[i+1],st[i+2]].forEach(x=>{const u=bgOf(x);if(u&&!preImg[u]){preImg[u]=new Image();preImg[u].src=IMGP(u)}});
-  const p=cur.w&&pOf(cur.w);
-  const say=cur.eye?'<div class="etitle"><small>ENDING</small>'+esc(E.title)+'</div>'
+  const p=cur.w&&pOf(cur.w),gm=gmUI();
+  const say=cur.eye?'<div class="etitle">'+esc(E.title)+'</div>'
     :cur.fin?'<div class="say fin"><p>―― おわり ――</p></div>'
     :'<div class="say'+(cur.w==='gm'?' gm':'')+(isMine(cur)?' mine':'')+'" style="--c:'+(p?p.c:'var(--rare)')+'">'+(cur.w==='gm'?'':'<b>'+esc(NAMEOF(cur.w))+(isMine(cur)?'<em>あなたの番</em>':'')+'</b>')+'<p>'+esc(cur.t)+'</p></div>';
   const prog=cur.eye?'はじまり':cur.fin?'おわり':i+' / '+(last-1);
-  const ctl=gmUI()?'<div class="rctl"><button data-rl="first"'+(i?'':' disabled')+'>最初へ</button><button data-rl="prev"'+(i?'':' disabled')+'>◀ 戻る</button><span class="prog">'+prog+'</span><button data-rl="next" class="pri"'+(i<last?'':' disabled')+'>次へ ▶</button></div><p class="rhint">'+(cur.eye?'「次へ」（→キー）で1行ずつ全員の画面が進む。地の文はGMが読む。':cur.fin?'エンディングはここまで。下の「真相」を読み上げて解説する。':cur.w==='gm'?'GMが読む。':NAMEOF(cur.w)+'の人が読む。')+'</p>'
-    :'<div class="rctl"><span class="prog">'+prog+'</span></div><p class="rhint">'+(cur.fin?'下に真相の解説が出た。':isMine(st[i+1])?'次はあなたのセリフ。':cast()?'':'GMが1行ずつ進める。自分のセリフが出たら声に出して読む。')+'</p>';
+  const hint=gm?(cur.eye?'「次へ」（→キー）で1行ずつ全員の画面が進む。地の文はGMが読む。':cur.fin?'エンディングはここまで。閉じると全員の画面に真相の解説が出る。':cur.w==='gm'?'GMが読む。':NAMEOF(cur.w)+'の人が読む。')
+    :(cur.fin?'GMが閉じると、真相の解説が出る。':isMine(st[i+1])?'次はあなたのセリフ。':cast()?'':'進めるのはGM。自分のセリフが出たら声に出して読む。');
+  const ctl=gm?'<button data-rl="first"'+(i?'':' disabled')+'>最初へ</button><button data-rl="prev"'+(i?'':' disabled')+'>◀ 戻る</button>'+(cur.fin?'<button data-rl="close" class="pri">閉じて真相の解説へ</button>':'<button data-rl="next" class="pri">次へ ▶</button>'):'';
+  const showOv=ST.truth&&!ST.rdone&&!endHide;
+  ov.hidden=!showOv;document.body.classList.toggle('esOpen',showOv);
+  if(showOv)ov.innerHTML='<div class="es-top"><h3>'+esc(E.title)+'</h3><span class="prog">'+prog+'</span><button data-es="hide" title="この画面だけ閉じる">ボードを見る</button></div>'+
+    '<div class="es-main"><img src="'+IMGP(bgOf(cur))+'" alt="">'+say+'</div>'+
+    '<div class="es-ctl">'+ctl+'<p>'+hint+'</p></div>';
   const op=box.querySelector('details');const keep=op&&op.open;
-  box.innerHTML='<h3>'+esc(E.title)+'</h3><div class="stage"><img src="'+IMGP(bgOf(cur))+'" alt="">'+say+'</div>'+ctl+
-    '<details'+(keep?' open':'')+'><summary>台本をまとめて見る</summary><ol class="script">'+st.map((x,k)=>x.w?'<li class="'+(x.w==='gm'?'gm':'')+(isMine(x)?' mine':'')+(k===i?' now':'')+'" style="--c:'+((pOf(x.w)||{}).c||'var(--acc)')+'"><b>'+esc(NAMEOF(x.w))+'</b><span>'+esc(x.t)+'</span></li>':'').join('')+'</ol></details>';
-  if(ST.truth&&!wasTruth&&i===0)setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'start'}),50);
-  return !!cur.fin;
+  box.innerHTML='<h3>'+esc(E.title)+'</h3>'+
+    (ST.rdone?'<div class="stage"><img src="'+IMGP(bgOf(st[last]))+'" alt=""><div class="say fin"><p>―― おわり ――</p></div></div>'
+      :'<p class="rhint">読み合わせ中（'+prog+'）。'+(endHide?'':'')+'</p><div class="rctl"><button data-es="show" class="pri">読み合わせの画面を開く</button></div>')+
+    '<details'+(keep?' open':'')+'><summary>台本をまとめて見る</summary><ol class="script">'+st.map((x,k)=>x.w?'<li class="'+(x.w==='gm'?'gm':'')+(isMine(x)?' mine':'')+(k===i&&!ST.rdone?' now':'')+'" style="--c:'+((pOf(x.w)||{}).c||'var(--acc)')+'"><b>'+esc(NAMEOF(x.w))+'</b><span>'+esc(x.t)+'</span></li>':'').join('')+'</ol></details>';
+  if(ST.truth&&!wasTruth){endHide=false}
+  return !!(cur.fin&&ST.rdone)||(!!cur.fin&&gm);
 }
+
 function renderVotes(){
   const a=actor(),voting=ST.phase===VOTE&&!ST.showVotes,cands=P;
   const n=Object.keys(G.votes).length;
@@ -677,12 +715,14 @@ function renderVotes(){
   $('voteHint').textContent=h+'（投票済み '+n+'/4）';
   $('vbtn').innerHTML=voting&&a&&!gmView?cands.map(p=>'<button data-vote="'+p.id+'" class="'+(G.votes[a]===p.id?'on':'')+'">'+esc(p.n)+'</button>').join(''):'';
   if(ST.showVotes){const mx=Math.max(1,VT.mx);$('vres').innerHTML=cands.map(p=>'<div class="vrow" style="--c:'+p.c+'"><span>'+esc(p.n)+'</span><span class="vb"><i style="width:'+((VT.cnt[p.id]||0)/mx*100)+'%"></i></span><b>'+(VT.cnt[p.id]||0)+'</b></div>').join('')}else $('vres').innerHTML='';
-  $('showVotes').disabled=ST.showVotes;$('truthBtn').disabled=ST.truth;$('truthBtn').textContent=ST.truth?'エンディング中':'エンディングを始める';
-  if(!ST.truth){$('truth').innerHTML='';$('truth').hidden=false;$('endingBox').hidden=true;wasTruth=false;return}
+  const ENDPH=PH.length-1,allIn=n>=P.length,canShow=!ST.showVotes&&ST.phase===VOTE&&allIn,canEnd=!ST.truth&&ST.phase===ENDPH&&ST.showVotes;
+  $('showVotes').disabled=!canShow;$('truthBtn').disabled=!canEnd;
+  $('toolHint').textContent=ST.truth?'':!ST.showVotes?(ST.phase!==VOTE?'「投票結果を出す」は「投票」の段階で、全員が投票してから押せる。':!allIn?'全員の投票がそろうと「投票結果を出す」が押せる（あと'+(P.length-n)+'人）。':'全員そろった。「投票結果を出す」を押す。'):ST.phase!==ENDPH?'「次へ」で「'+PH[ENDPH].n+'」の段階に進むと「エンディングを始める」が押せる。':'';$('truthBtn').textContent=ST.truth?'エンディング中':'エンディングを始める';
+  if(!ST.truth){$('truth').innerHTML='';$('truth').hidden=false;$('endingBox').hidden=true;$('endStage').hidden=true;document.body.classList.remove('esOpen');wasTruth=false;return}
   const cnt=VT.cnt,mx=VT.mx,top=VT.top;
   const hit=mx>0&&top.length===1&&top[0]==='luna';
   const E=ENDS&&mx>0?(ENDS[top.length===1?top[0]:'none']):null;
-  const done=renderEnding(E,top);wasTruth=true;
+  if(!wasTruth)endHide=false;const done=ST.rdone||!E;renderEnding(E,top);wasTruth=true;
   $('truth').innerHTML='<div class="truth"><img class="tp" src="img/luna_panic.jpg" alt="ルナ"><h3>犯人はルナ</h3><p>'+(mx===0?'投票はまだ入っていない。':hit?'投票は真犯人を指した。トゥルーエンド。':top.length>1?'1位が並び、誰も犯人とされなかった。迷宮入り。':'投票は真犯人を外した。バッドエンド。')+'</p>'+
     '<ol><li>スマートウォッチで死亡時刻は23:22、レイドの最中。</li><li>その時間に声の記録がないのはルナだけ。</li><li>2.50秒きっかりの攻撃と、7分ごとの「ok」は自動操作マクロ。</li><li>21:00の写真でネイルは10本そろっていた。チップはそのあと書斎に落ちた。</li><li>動機は0時に大会の不正を暴かれること。</li></ol><div style="clear:both"></div></div>';
   $('truth').hidden=!(gmView||done);
@@ -820,13 +860,16 @@ $('undo').onclick=()=>{if(G.last){dropMove(G.last._id);toast('最後の操作を
 let armed=0;
 $('reset').onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();toast('もう一度押すと最初からになる');return}
   if(mode==='local')MV=[];setState(freshState());toast('最初からにした')};
-$('showVotes').onclick=()=>{if(ST.showVotes)return;setState({showVotes:true,vfix:Object.assign({},G.votes)});toast('投票を締め切った')};
-$('endingBox').addEventListener('click',e=>{const b=e.target.closest('[data-rl]');if(!b||!gmUI()||!ST.truth)return;stepEnd(b.dataset.rl)});
+$('showVotes').onclick=()=>{if(ST.showVotes||ST.phase!==VOTE||Object.keys(G.votes).length<P.length)return;setState({showVotes:true,vfix:Object.assign({},G.votes)});toast('投票を締め切った')};
+function onEndClick(e){const s=e.target.closest('[data-es]');if(s){endHide=s.dataset.es==='hide';render();return}
+  const b=e.target.closest('[data-rl]');if(!b||!gmUI()||!ST.truth)return;
+  if(b.dataset.rl==='close'){setState({rdone:true});return}stepEnd(b.dataset.rl)}
+$('endingBox').addEventListener('click',onEndClick);$('endStage').addEventListener('click',onEndClick);
 function stepEnd(d){const i=ST.rl||0,j=d==='first'?0:d==='prev'?i-1:i+1;if(j<0||j>endLast||j===i)return;setState({rl:j})}
-document.addEventListener('keydown',e=>{if(!gmUI()||!ST.truth||$('endingBox').hidden||e.altKey||e.ctrlKey||e.metaKey)return;
+document.addEventListener('keydown',e=>{if(!gmUI()||!ST.truth||ST.rdone||$('endingBox').hidden||e.altKey||e.ctrlKey||e.metaKey)return;
   if(/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))||document.querySelector('.modal:not([hidden])'))return;
   if(e.key==='ArrowRight'){e.preventDefault();stepEnd('next')}else if(e.key==='ArrowLeft'){e.preventDefault();stepEnd('prev')}});
-$('truthBtn').onclick=()=>{if(!ST.truth)setState({truth:true,rl:0})};
+$('truthBtn').onclick=()=>{if(!ST.truth&&ST.phase===PH.length-1&&ST.showVotes)setState({truth:true,rl:0,rdone:false})};
 $('lunaDeep').onchange=e=>setState({lunaDeep:e.target.checked});
 const tick=setInterval(()=>{if(ST.run)renderTime()},500);
 
