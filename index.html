@@ -191,6 +191,7 @@ button.step{min-height:36px}
     <div class="who">
       <span class="conn" id="conn">接続中…</span>
       <span class="me" id="me">観戦中</span>
+      <button id="leave" hidden>退出</button>
       <button id="invite" class="gmonly">招待リンクをコピー</button>
       <a id="toGm" class="vlink" href="#gm" hidden>GM画面へ</a>
       <a id="toPl" class="vlink" href="#" hidden>プレイヤー画面へ</a>
@@ -274,7 +275,7 @@ button.step{min-height:36px}
   <div class="box">
     <img id="seatImg" alt="">
     <h3 id="seatQ"></h3>
-    <p>座ったあとは、自分では変えられない。変えたいときはGMに頼むこと。</p>
+    <p id="seatT"></p>
     <div class="row"><button id="seatYes" class="pri">はい</button><button id="seatNo">いいえ</button></div>
   </div>
 </div>
@@ -374,7 +375,7 @@ function replay(){
   for(const m of ms){
     const p=pOf(m.p);if(!p)continue;
     if(m.type==='seat'){if(m.leave||g.seat[p.id]||Object.values(g.seat).includes(m.uid))continue;g.seat[p.id]=m.uid;g.log.push([m.at,p.n+'の席に誰かが座った']);continue}
-    if(m.type==='unseat'){if(mode!=='db'||m.uid===ST.gmUid){if(g.seat[p.id]){delete g.seat[p.id];g.log.push([m.at,'GMが'+p.n+'の席を空けた'])}}continue}
+    if(m.type==='unseat'){if(mode!=='db'||m.uid===ST.gmUid||g.seat[p.id]===m.uid){if(g.seat[p.id]){const self=g.seat[p.id]===m.uid;delete g.seat[p.id];g.log.push([m.at,self?p.n+'が退出して席が空いた':'GMが'+p.n+'の席を空けた'])}}continue}
     if(m.type==='draw'){
       const ph=PH[m.phase];if(!ph||!ph.inv||p.room===m.room)continue;
       const u=(g.used[p.id]=g.used[p.id]||{});if((u[m.phase]||0)>=ph.inv)continue;
@@ -421,7 +422,7 @@ function renderSteps(){
 }
 function renderHead(){
   document.body.classList.toggle('isgm',gmUI());
-  $('toGm').hidden=!cast();$('toPl').hidden=!gmUI();
+  $('leave').hidden=!(mode==='db'&&ROOM);$('toGm').hidden=!cast();$('toPl').hidden=!gmUI();
   const s=mySeat(),p=s&&pOf(s);
   $('me').textContent=gmView?'GM画面':cast()?'配信用の画面':p?'あなたは'+p.n:(canWrite?'席が未選択':'観戦中');
   $('me').style.setProperty('--c',gmView?'var(--rare)':p?p.c:'var(--line)');
@@ -527,14 +528,24 @@ document.addEventListener('click',e=>{
   if(b.dataset.give&&a){send({type:'give',p:a,card:b.dataset.give,to:b.dataset.to});toast(pOf(b.dataset.to).n+'に渡した');return}
   if(b.dataset.vote&&a){send({type:'vote',p:a,target:b.dataset.vote});toast(pOf(b.dataset.vote).n+'に投票した');return}
 });
-let asking=null;
-function askSeat(id){const p=pOf(id);asking=id;$('seatQ').textContent=p.n+'の席に座りますか？';$('seatImg').src=p.img;$('seatImg').alt=p.n;
-  $('seatAsk').style.setProperty('--c',p.c);$('seatAsk').hidden=false;$('seatYes').focus()}
-function closeSeat(){$('seatAsk').hidden=true;asking=null}
-$('seatYes').onclick=()=>{const id=asking;closeSeat();if(!id)return;
-  if(G.seat[id]){toast('その席は空いていません');return}
-  if(mySeat()){toast('席を移るときはGMに頼んで');return}
-  send({type:'seat',p:id});toast(pOf(id).n+'の席に座った')};
+let onYes=null;
+function ask(title,text,img,color,yes){$('seatQ').textContent=title;$('seatT').textContent=text;
+  $('seatImg').hidden=!img;if(img){$('seatImg').src=img;$('seatImg').alt=''}
+  $('seatAsk').style.setProperty('--c',color||'var(--line)');onYes=yes;$('seatAsk').hidden=false;$('seatYes').focus()}
+
+function closeSeat(){$('seatAsk').hidden=true;onYes=null}
+function askSeat(id){const p=pOf(id);
+  ask(p.n+'の席に座りますか？','座ったあとは、自分では変えられない。変えたいときはGMに頼むこと。',p.img,p.c,()=>{
+    if(G.seat[id]){toast('その席は空いていません');return}
+    if(mySeat()){toast('席を移るときはGMに頼んで');return}
+    send({type:'seat',p:id});toast(p.n+'の席に座った')})}
+$('seatYes').onclick=()=>{const f=onYes;closeSeat();if(f)f()};
+$('leave').onclick=()=>{
+  const s=mySeat(),p=s&&pOf(s),lobby=location.pathname;
+  const text=isGM?'部屋とゲームの進み具合はそのまま残る。この端末で招待リンクの最後に #gm をつけて開けば、GMとして戻れる。'
+    :p?p.n+'の席が空く。手札は席に残るので、誰かが代わりに座れば続きから遊べる。':'部屋の外に出る。';
+  ask('部屋から退出しますか？',text,p?p.img:null,p?p.c:null,()=>{
+    if(p&&!isGM){send({type:'unseat',p:s});q.then(()=>{location.href=lobby})}else location.href=lobby})};
 $('seatNo').onclick=closeSeat;
 $('seatAsk').addEventListener('click',e=>{if(e.target===$('seatAsk'))closeSeat()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('seatAsk').hidden)closeSeat()});
